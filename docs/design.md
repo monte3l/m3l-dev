@@ -1,0 +1,41 @@
+# m3l-dev: design
+
+The one-page statement of what m3l-dev is for and how it will work. It is written before
+the code, by the owner, and it is the first thing a later bootstrap or a new contributor
+reads. Keep it short, and change it when a decision changes.
+
+## Context
+
+Tool versions are pinned in three places by hand, and the repository has no `.vscode/` or `.devcontainer/` to say how an editor should be set up. A second member's machine is where drift between machines starts to cost time. What exists today does not stop it: `.node-version` pins only the major version of Node.
+
+## Goals
+
+- Every machine and CI run the same tools, at exact versions recorded in a committed `mise.lock`.
+- Every machine gets the same editor setup: extensions, settings, profile, theme and font.
+- The Doctor extension and a CLI run the same read-only checks, so CI and the editor give the same answer.
+
+## Non-goals
+
+- **Nix, devbox or devenv as the default.** They give the strongest reproducibility, but they are hard to learn and fragile on macOS.
+- **Volta.** It is no longer maintained.
+- **Settings Sync as the mechanism.** It is per user and does not carry extensions into remote windows.
+- **Dotfiles.** Tools such as chezmoi stay personal and out of scope.
+
+## Users
+
+- A member setting up a new machine, who gets the same tools and editor setup as everyone else.
+- A member on an existing machine, who checks whether their tools or settings have drifted.
+- A project maintainer, who runs the same checks in CI as in the editor.
+
+## Approach
+
+Three parts fit together. mise pins the tools: `mise.toml` and a committed `mise.lock` hold exact versions and checksums, and CI installs them with `mise install --locked`. Editor starters in `blueprint/files/` (`.vscode/extensions.json` and `settings.json`), an `m3l` extension pack and a shared VS Code profile with the m3l theme set up the editor the same way for everyone. The `m3l: Doctor` command compares a machine as it is with what the lock and the starters say: the live tools against `mise.lock`, git commit signing, the recommended extensions, `.editorconfig` and the m3l-design version. It shows the results in the status bar and the Problems view and only reports.
+
+The aim is for the extension and a CLI to run the same checks, so CI and the editor agree. How the checks reach both is not decided, and is listed under open questions. No decision record exists yet.
+
+## Open questions
+
+- **One dev container per repository, or a shared image?** Not decided. Exact Linux parity and Codespaces prebuilds weigh against the upkeep of many copies.
+- **How do the Doctor checks reach both the extension and the CLI?** Not decided.
+- **Does a Brewfile cover GUI apps, or stay personal?** Not decided.
+- **Does Doctor ever get a fix mode?** Not verified as wanted. It reports only for now. If one is added, it would need a person's approval before any change.

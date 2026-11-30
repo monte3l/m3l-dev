@@ -1,0 +1,77 @@
+# m3l-dev
+
+[![verify](https://github.com/monte3l/m3l-dev/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/monte3l/m3l-dev/actions/workflows/verify.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/monte3l/m3l-dev/badge)](https://securityscorecards.dev/viewer/?uri=github.com/monte3l/m3l-dev)
+[![REUSE status](https://api.reuse.software/badge/github.com/monte3l/m3l-dev)](https://api.reuse.software/info/github.com/monte3l/m3l-dev)
+
+m3l-dev is a toolchain and editor baseline for monte3l projects, plus a VS Code
+extension that checks a machine against it. The baseline pins the tools with
+mise and sets up the editor, so members work with the same tools on any
+machine. The extension's `m3l: Doctor` command reports where a machine differs.
+Docs at [dev.monte3l.com](https://dev.monte3l.com).
+
+> [!NOTE]
+> m3l-dev is an idea in progress. Nothing is published yet, and the sections
+> below describe what it is meant to do.
+
+## Who is this for
+
+- A member setting up a new machine, who wants the same tools and editor
+  setup as everyone else without matching versions by hand.
+- A member on an existing machine, who wants to know whether their tools or
+  settings have drifted from the org's.
+- A project maintainer, who wants CI and the editor to run the same checks and
+  agree.
+
+## Quickstart
+
+There are no prerequisites yet. See [Requirements](#requirements).
+
+There is nothing to install or run yet, so there are no steps. The first thing
+to ship will be the mise baseline.
+
+To follow what ships next, read the [roadmap](ROADMAP.md).
+
+## How it works
+
+Three parts fit together. **mise** pins the tools: `mise.toml` and a committed
+`mise.lock` hold exact versions and checksums, and CI installs them with
+`mise install --locked`. **Editor starters** in `blueprint/files/`, such as
+`.vscode/extensions.json` and `settings.json`, with an `m3l` extension pack and
+a shared profile, set up the editor the same way for everyone. The **`m3l:
+Doctor`** command compares a machine as it is against what the lock and the
+starters say: the live tools against `mise.lock`, git commit signing, the
+recommended extensions, `.editorconfig` and the m3l-design version. It shows
+the results in the status bar and the Problems view, and it only reports.
+
+The aim is for the extension and a CLI to run the same checks, so CI and the
+editor agree. How the checks reach both is not decided yet. See the open
+questions in [`docs/design.md`](docs/design.md).
+
+## Requirements
+
+- **Node.js 24.** Pinned in `.node-version`, and used for the docs site check.
+
+## Working on this repo
+
+One command checks a change today. CI does not run it yet, and the `verify`
+check fails on purpose until the repository's checks are wired into it.
+
+```sh
+# Builds the docs site and checks its links, coverage and design integrity
+node design/source/docs-kit/build.mjs --check
+```
+
+See [`CONTRIBUTING.md`](https://github.com/monte3l/.github/blob/main/CONTRIBUTING.md) for the pull request workflow.
+
+### Project docs
+
+- [`CONTRIBUTING.md`](https://github.com/monte3l/.github/blob/main/CONTRIBUTING.md) -- how to contribute.
+- [`SECURITY.md`](SECURITY.md) -- reporting a vulnerability.
+- [`ROADMAP.md`](ROADMAP.md) -- what is next, what is not done and what the project will not do.
+- [`docs/design.md`](docs/design.md) -- why m3l-dev exists, its goals, its approach and its open questions.
+- [`docs/decisions/`](docs/decisions/README.md) -- the decision records.
+
+## License
+
+[MIT](LICENSE).

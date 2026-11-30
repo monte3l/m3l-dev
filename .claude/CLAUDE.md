@@ -1,0 +1,23 @@
+# CLAUDE.md
+
+m3l-dev is a toolchain and editor baseline for monte3l projects, plus a VS Code extension whose `m3l: Doctor` command checks a machine against it and only reports.
+
+Read @docs/design.md before changing behaviour. Decisions are in `docs/decisions/`.
+
+## Commands
+
+<!-- The groundwork bootstrap fills this section with the commands that check a change.
+Until then there are none, and `verify` fails on purpose. -->
+
+## Conventions
+
+- Commit with `git commit -s`, signed, as a Conventional Commit. The `main` ruleset rejects
+  anything else.
+- Work in a worktree off a freshly fetched `origin/main`, never in the main checkout. A hook
+  blocks edits and commits there.
+- Markdown follows m3l-design: bold, never italics, GitHub alerts matched to severity,
+  plain sentences, tables for tabular data.
+
+## Gotchas
+
+<!-- Add a line here each time Claude gets something wrong twice: what it did, what is true. -->

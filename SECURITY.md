@@ -1,0 +1,52 @@
+# Security Policy
+
+## Scope
+
+This covers `m3l-dev`: a toolchain and editor baseline, and a VS Code extension that checks a machine against it. The main risk is in two places: the extension, which reads a workspace and runs on a developer's machine, and the pinned tools that every machine and CI run install.
+
+## Supported versions
+
+| Version | Supported |
+| --- | --- |
+| The latest commit on `main` | Yes |
+| Anything else | No |
+
+m3l-dev is maintained by its two authors as part of monte3l, on a best-effort basis, so a fix follows the response process below and there is no on-call cover.
+
+## Reporting a vulnerability
+
+Use GitHub's [private vulnerability reporting](https://github.com/monte3l/m3l-dev/security/advisories/new) for this repository.
+
+> [!IMPORTANT]
+> Do not open a public issue for a suspected vulnerability.
+
+Include the affected version, the steps to reproduce and the impact you think it has. You should get an acknowledgment within 7 days, and you will hear back before a fix ships.
+
+## Response process
+
+1. **Acknowledge** the report within 7 days.
+2. **Triage.** Reproduce it, and decide its severity and scope.
+3. **Fix privately** in a security advisory's temporary private fork. A confirmed vulnerability of medium or higher severity is fixed within 60 days of confirmation, and a critical one as fast as a review allows.
+4. **Request a CVE** through the advisory when the issue warrants one.
+5. **Publish** the advisory once the fix is released, crediting the reporter unless they ask not to be.
+
+## What you can and cannot expect
+
+**What this project guarantees.** Each of these is checked in CI.
+
+- Gitleaks scans for committed secrets.
+- Dependency Review and CodeQL check for known-vulnerable dependencies and new code-scanning alerts.
+
+**What it does not guarantee.** Nothing else is checked yet. In particular, the design says the Doctor command only reports and never edits files silently, but no test enforces that, so do not rely on it until one does. Nothing is published, so no release is covered.
+
+## Dependency and code-scanning findings
+
+Dependency Review fails a pull request that adds a dependency with a high or critical known vulnerability or a license outside the allow-list. CodeQL fails it on a new alert of error severity or critical or high security severity. Gitleaks scans for secrets.
+
+## Accepted OpenSSF Scorecard findings
+
+Background, not policy: this explains the Scorecard results for anyone who looks them up. `scorecard.yml` runs weekly and surfaces its findings as Code Scanning alerts. A new repository gets several on its first run (Maintained, Fuzzing and others it cannot satisfy yet). One that is dismissed instead of fixed is listed here with the reason, and the dismissal cites this section. Do not turn a dismissed finding into a standing bypass.
+
+| Check | Score | Why it stays |
+| --- | --- | --- |
+| None yet | | |

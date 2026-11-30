@@ -1,0 +1,104 @@
+name: Release
+
+# Releases this repository from its Conventional Commits. Merging to the
+# default branch opens or updates one release pull request (version bump and
+# changelog). Merging that pull request tags the commit and creates a DRAFT
+# release, a repository-specific job may attach assets to it, and `finalize`
+# attests and publishes it.
+#
+# The two shared workflows are pinned to a full commit SHA like any action:
+# Dependabot's `github-actions` entry keeps the pin current. Everything
+# specific to this repository (an npm publish, a tarball) is a job between
+# `prepare` and `finalize`, never a change to the shared workflows.
+#
+# Adopting:
+#   1. Copy a starter from blueprint/files/release-please/ to
+#      `release-please-config.json` and `.release-please-manifest.json`.
+#   2. The organization secrets RELEASE_APP_CLIENT_ID and
+#      RELEASE_APP_PRIVATE_KEY must be shared with this repository.
+#   3. Set `notify` to the repositories that consume this one's releases
+#      (for example `["m3l-plugins"]`), or leave it empty.
+#
+# `finalize` calls release-finalize.yml, which attests the assets, so its job
+# grants `contents: write`, `id-token: write` and `attestations: write`. A
+# repository whose own job already attests and attaches its own bundle calls
+# release-publish.yml instead, which only publishes and needs `contents: write`
+# alone. The file decides the permissions: `attest: false` on release-finalize.yml
+# does not lower them, and a job that grants less than the called file asks for
+# stops the whole run at startup.
+#
+# The two App secrets are passed by name, never `secrets: inherit`: inheriting
+# would hand the shared workflows every secret this repository can read (a docs
+# site holds a Cloudflare token), and a later change to them could use it.
+#
+# A package published to npm registers THIS file's name (`release.yml`) as its
+# trusted publisher: npm checks the calling workflow, not the shared one.
+on:
+  push:
+    branches: [main]
+  # A run that fails at startup (an Actions policy blocking an action, for
+  # example) cannot be re-run, and nothing else would start a new one before
+  # the next push. `prepare` below refuses any ref but the default branch.
+  workflow_dispatch:
+
+permissions: {}
+
+# Two pushes must not race over one release pull request. A pending run is
+# replaced by a newer one, which is safe: release-please reads the whole history.
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: read
+    uses: monte3l/.github/.github/workflows/release-prepare.yml@ee47e005c774a2efae036a7b3201910e4eaf9e6f # release-baseline
+    secrets:
+      RELEASE_APP_CLIENT_ID: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  # A repository-specific job goes here. It runs only when a release was
+  # created, and attaches its assets to the draft named by
+  # `needs.prepare.outputs.tag_name`. Then add it to `finalize`'s `needs`.
+  #
+  # The block below is the common case: a source tarball and, if the repository
+  # has `scripts/release-sbom.mjs`, its SBOM. A repository that ships a tarball
+  # keeps the block (and the matching `needs` line of `finalize`) and drops the
+  # two marker comments; the others have it removed when this file is rendered.
+  # Attesting is not done here: `finalize` attests every asset on the draft
+  # with a glob (`subject-path`), so no per-version path is written anywhere.
+  # `actions/attest` takes one literal file for `sbom-path` and no glob, which
+  # broke two releases when the path was spelled out here. The SBOM is therefore
+  # attested as a subject, not as a predicate of the tarball.
+  #
+  # The job holds `contents: write` only, runs no repository code except the
+  # SBOM script, and must finish before `finalize` publishes: an immutable
+  # release takes no new asset.
+  #
+  # It is opt-in at run time too. A copy made through Actions, New workflow
+  # keeps these marker lines as comments, so the job is in every such copy and
+  # would fail in one with no `.node-version`. It runs only when the repository
+  # variable RELEASE_ASSETS is `true` (Settings, Secrets and variables, Actions,
+  # Variables). Otherwise it is skipped, and `finalize` still publishes.
+
+  finalize:
+    name: Finalize
+    needs:
+      - prepare
+    # `!failure()` lets a skipped `assets` (its variable is not set) through,
+    # which the implicit `success()` would not.
+    if: ${{ !failure() && !cancelled() && needs.prepare.outputs.releases_created == 'true' }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: monte3l/.github/.github/workflows/release-finalize.yml@ee47e005c774a2efae036a7b3201910e4eaf9e6f # release-baseline
+    with:
+      tag: ${{ needs.prepare.outputs.tag_name }}
+      notify: "[]"
+    secrets:
+      RELEASE_APP_CLIENT_ID: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
