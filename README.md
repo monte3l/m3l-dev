@@ -3,6 +3,8 @@
 [![verify](https://github.com/monte3l/m3l-dev/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/monte3l/m3l-dev/actions/workflows/verify.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/monte3l/m3l-dev/badge)](https://securityscorecards.dev/viewer/?uri=github.com/monte3l/m3l-dev)
 [![REUSE status](https://api.reuse.software/badge/github.com/monte3l/m3l-dev)](https://api.reuse.software/info/github.com/monte3l/m3l-dev)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17339/badge)](https://www.bestpractices.dev/projects/17339)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/17339/baseline)](https://www.bestpractices.dev/projects/17339)
 
 m3l-dev is a toolchain and editor baseline for monte3l projects, plus a VS Code
 extension that checks a machine against it. The baseline pins the tools with
