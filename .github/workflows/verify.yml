@@ -5,11 +5,9 @@ name: Verify
 # name `verify` (the last job below) is what the org `main` ruleset requires,
 # so keep it.
 #
-# Adopting: replace the placeholder step in `checks` with the repository's own
-# checks and split them into lanes by concern (format, lint, build, test). A
-# lane is a job of its own, never a matrix, so a failure names its concern.
-# Add every lane to the `needs` list of `verify`, the only place lanes are
-# enumerated.
+# Lanes: `docs`, `harness` and `node-version`. Add a lane (format, lint, build,
+# test) as a job of its own, never a matrix, so a failure names its concern, and
+# add it to the `needs` list of `verify`, the only place lanes are enumerated.
 #
 # The DCO check is not a lane here: it comes from the `dco` template, whose
 # job name `DCO sign-off` the ruleset also requires. A repository that prefers
@@ -29,30 +27,57 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Checks
+  # Each lane is a job of its own, so a failure names its concern. The Node
+  # version comes from `.node-version`, the file the repository owns.
+  docs:
+    name: Docs build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      # Pin the toolchain in a file the repository owns, not in this workflow,
-      # for example `node-version-file: .node-version`.
-      # A Claude Code plugin also runs `claude plugin validate --strict .` and
-      # `node tools/ci/check-plugin-metadata.mjs` (env `GH_TOKEN: ${{ github.token }}`,
-      # the starter is blueprint/files/check-plugin-metadata.mjs, kept out of the
-      # plugin root's bin/, which is on the Bash tool's PATH) as steps or
-      # lanes: see "Claude Code plugins" in blueprint/README.md.
-      - name: Replace this step with the repository's checks
-        run: echo "no checks configured yet" && exit 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+      # Builds the site and checks its links, page coverage and design integrity.
+      - run: node design/source/docs-kit/build.mjs --check
+
+  harness:
+    name: Harness grade
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+      # Grades `.claude/` and CLAUDE.md. Anthropic's own `claude plugin validate`
+      # is relayed only when the `claude` CLI is installed, so it is skipped here.
+      - run: node bin/check-harness.mjs
+
+  node-version:
+    name: Node pin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+      # Every workflow that sets up Node must take its version from `.node-version`.
+      - run: node bin/check-node-version.mjs
 
   # The single required check: one status to protect the branch with, whose
   # `needs` list is the only place lanes are enumerated.
   verify:
     name: verify
     runs-on: ubuntu-latest
-    needs: [checks]
+    needs: [docs, harness, node-version]
     if: always()
     timeout-minutes: 5
     steps:

@@ -6,8 +6,8 @@ Read @../docs/design.md before changing behaviour. Decisions are in `docs/decisi
 
 ## Commands
 
-There is no package manager, test runner or linter yet, and the `verify` check fails on
-purpose until the checks are wired into it. These are the commands that exist:
+There is no package manager, test runner or linter yet. These three commands are the lanes
+of `.github/workflows/verify.yml`, and the `verify` check passes only when all of them do:
 
 | Command | What it checks |
 | --- | --- |
@@ -15,7 +15,8 @@ purpose until the checks are wired into it. These are the commands that exist:
 | `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
 | `node bin/check-node-version.mjs` | Checks that workflows take their Node version from `.node-version` |
 
-Add a command here when a check lands, and wire it into `.github/workflows/verify.yml`.
+Add a command here when a check lands, and add it to `.github/workflows/verify.yml` as a lane
+of its own, listed in the `needs` of the `verify` job.
 
 ## Conventions
 

@@ -16,10 +16,10 @@ m3l-dev is a blank scaffold started from the org blueprint (one commit, 125 trac
 
 ## Toolchain enforcement in effect
 
-- **Gate:** `verify.yml` has a placeholder `checks` job that exits 1 on purpose, so `verify` is always red until the repository's checks are wired into it. No git hooks, no lefthook or husky.
+- **Gate:** at adoption, `verify.yml` had a placeholder `checks` job that exited 1 on purpose, so `verify` was always red. This pull request replaces it with three lanes (`Docs build`, `Harness grade`, `Node pin`). No git hooks, no lefthook or husky.
 - **CI (15 workflows, every action pinned to a commit SHA):** commit-lint, dco, dependency-review, docs, docs-freshness, docs-live, environments, gitleaks, labeler, release (shared workflows from `monte3l/.github`), reuse, scancode, scorecard, verify, workflow-lint (actionlint and zizmor).
 - **Commands that exist:** `node design/source/docs-kit/build.mjs --check`, which CI does not run on pull requests yet.
-- **Mismatch found:** `SECURITY.md` says CodeQL runs in CI, but no workflow runs it. It may be enabled as GitHub's default setup; the files cannot confirm that.
+- **CodeQL:** `SECURITY.md` says it runs in CI, and no workflow file does. The pull request checks (`CodeQL` and `Analyze (javascript-typescript)`) show it runs as GitHub's default setup, so the claim is true.
 
 ## Toolchain grade
 
@@ -183,7 +183,6 @@ Skills are one over the baseline cap of 8 because `customize` is the bootstrap s
 
 ## Could not be determined
 
-- Whether CodeQL runs on this repository: `SECURITY.md` says so, no workflow does, and GitHub's default setup cannot be seen from the files.
 - Whether the changelog entries for 2.1.326 to 2.1.330 are accurate: the fetch was truncated, and the one entry checked (2.1.329) was mis-summarised.
 - How a literal `bash -c '...'` wrapper interacts with `guard-shared-checkout`: not exercised.
 

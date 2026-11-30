@@ -76,7 +76,10 @@ workflow (`gh run view <id>` prints its file name) to its local reproduction:
 
 | Workflow | Reproduce locally |
 | --- | --- |
-| `verify.yml` | Nothing to run: its `checks` job exits 1 on purpose until the repository's checks are wired into it, so a red `verify` is expected |
+| `verify.yml`, lane `Docs build` | `node design/source/docs-kit/build.mjs --check` |
+| `verify.yml`, lane `Harness grade` | `node bin/check-harness.mjs` (the `claude plugin validate` relay is skipped in CI, so run it locally too) |
+| `verify.yml`, lane `Node pin` | `node bin/check-node-version.mjs` |
+| `verify.yml`, job `verify` | Nothing to run: it fails only because a lane above did not succeed, so triage that lane |
 | `docs.yml` (build job) | `node design/source/docs-kit/build.mjs --check`, then `node design/source/docs-kit/build.mjs --out _site` |
 | `docs-freshness.yml` | `node design/source/docs-kit/freshness.mjs` |
 | `docs-live.yml`, `docs.yml` (smoke job) | `node design/source/docs-kit/check-live.mjs` against the deployed site; a failure here is usually the deploy, not the code |

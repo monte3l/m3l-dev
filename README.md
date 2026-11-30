@@ -54,12 +54,18 @@ questions in [`docs/design.md`](docs/design.md).
 
 ## Working on this repo
 
-One command checks a change today. CI does not run it yet, and the `verify`
-check fails on purpose until the repository's checks are wired into it.
+Three checks run on every pull request, each as a lane of the `verify` workflow,
+and the `verify` check passes only when all three do. You can run each one locally.
 
 ```sh
 # Builds the docs site and checks its links, coverage and design integrity
 node design/source/docs-kit/build.mjs --check
+
+# Grades the Claude Code harness under .claude/
+node bin/check-harness.mjs
+
+# Checks that every workflow takes its Node version from .node-version
+node bin/check-node-version.mjs
 ```
 
 See [`CONTRIBUTING.md`](https://github.com/monte3l/.github/blob/main/CONTRIBUTING.md) for the pull request workflow.

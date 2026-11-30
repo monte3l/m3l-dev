@@ -20,8 +20,8 @@ Run on 2026-11-30 by `/customize` (adopt mode, groundwork 1.6.2, inventory schem
 - `.claude/CLAUDE.md` exists. The survey looked only for a root `CLAUDE.md`.
 - `require-signoff.sh` is a registered hook, and the survey counts only `.mjs` files.
 - The repo has no TypeScript project at all, so 47 of the 63 staged baseline files did not apply.
-- `verify.yml` fails on purpose, so the project has no working gate yet.
-- `SECURITY.md` says CodeQL runs in CI, but no workflow runs it.
+- `verify.yml` failed on purpose, so the project had no working gate. This pull request wires three lanes into it (see Round 1).
+- `SECURITY.md` says CodeQL runs in CI, but no workflow file runs it. That turned out to be GitHub's default setup: the pull request checks show `CodeQL` and `Analyze (javascript-typescript)` passing.
 - The project's `guard-secret-writes.mjs` is newer than the baseline's: it also guards Bash. The baseline copy covers only Write and Edit.
 
 ## Conflicts
@@ -50,6 +50,7 @@ All eight were kept as the project has them. Only `.claude/settings.json` was me
 | `harness-extras` | `guard-readonly-bash` (PreToolUse), `write-compact-handoff` (PreCompact) and `reinject-compact-handoff` (SessionStart). `guard-shell-portability` was already identical and registered |
 | `statusline` | `statusline.mjs`, `statusline-layout.mjs` and the `subagent-rows` mod; the top-level `statusLine` key (it was absent) |
 
+- **`verify.yml` wired (added after the first CI run):** the placeholder `checks` job is replaced by three lanes, `docs`, `harness` and `node-version`, each a job of its own running `node design/source/docs-kit/build.mjs --check`, `node bin/check-harness.mjs` and `node bin/check-node-version.mjs`. The `verify` job's `needs` lists all three. `README.md`, `.claude/CLAUDE.md` and the `triaging-ci` skill were updated to match. The harness grader skips its `claude plugin validate` relay in CI because the CLI is not installed there.
 - **Side edits:** `docs.config.mjs` excludes `docs/research/**` and `.groundwork/**`, because the docs kit fails on a tracked Markdown file that is neither a page nor excluded. `.claude/CLAUDE.md` lists the commands that exist.
 - **`.gitignore`:** tracks the two reports, the installed-packs ledger, the lock, `answers.json` and `base/`, and ignores the rest of `.groundwork/`. Also ignores `_site/` and `.claude/settings.local.json`.
 
@@ -140,5 +141,4 @@ Enabled in `.claude/settings.json`. Enabling does not install them: each person 
 - **Dependabot:** this run never writes the `npm` block in adopt mode. The existing `.github/dependabot.yml` already has an `npm` entry for `/tools/deploy` only. When a root pnpm lockfile lands, paste in the grouped `npm` entry for `/`. Dependabot support for the project's pnpm version is **unconfirmed**: check the first Dependabot pull request, and expect failed or partial updates if the project uses `catalogs` or workspace `overrides`.
 - **Notifications:** Claude Code sends a desktop notification by itself only in Ghostty, Kitty and iTerm2. In another terminal, set `"preferredNotifChannel": "terminal_bell"` in `~/.claude/settings.json`.
 - **Fewer permission prompts:** after a few sessions, run `/fewer-permission-prompts`. The baseline ships no allowlist because it cannot know the project's commands.
-- **CodeQL:** either turn on GitHub's default setup or correct `SECURITY.md`.
 - **`Read(./.env.*)` deny:** by the gitignore-style matching the permissions docs describe, it likely also blocks reading `.env.example` (not tested). That is the baseline's rule; change it if the team wants Claude to read the example file.
