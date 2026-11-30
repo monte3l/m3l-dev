@@ -49,4 +49,6 @@ Background, not policy: this explains the Scorecard results for anyone who looks
 
 | Check | Score | Why it stays |
 | --- | --- | --- |
-| None yet | | |
+| Branch-Protection | 8 | The top tier asks for two approvals. The organization has two members, so a PR has one reviewer who is not its author, and requiring two would block every merge unless a standing bypass existed. The `main` ruleset has an empty bypass list on purpose. The other protections are on: pull requests, required checks, signed commits, and no force-push or deletion. |
+| Maintained | 0 | Scorecard scores any repository under 90 days old as 0. This one was created on 2026-11-30, so it resolves itself at the end of February 2027. |
+| Fuzzing | 0 | Not applicable yet: the repository holds no code that parses input. The Doctor extension and its CLI will read `mise.lock`, git configuration and workspace files, so revisit this row when they ship. |
