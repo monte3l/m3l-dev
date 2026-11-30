@@ -22,6 +22,8 @@ export default {
     { glob: "docs/decisions/**", reason: "decision records for maintainers, not reader-facing" },
     { glob: "docs/design.md", reason: "the project brief for maintainers and the groundwork bootstrap, not a page yet" },
     { glob: "knowledge/**", reason: "the maintainers' knowledge base: pages go in \"pages\" once the wiki is wired into the docs kit" },
+    { glob: "docs/research/**", reason: "refresh trackers for the Claude Code harness guidance, for maintainers and coding agents" },
+    { glob: ".groundwork/**", reason: "the groundwork adoption and customization reports, a record for maintainers" },
   ],
   // For agents (off by default): a .md copy of every page, llms.txt (llmstxt.org) and a sitemap.
   // A page may carry a one-line `summary`, which llms.txt prints after its link.

@@ -2,12 +2,20 @@
 
 m3l-dev is a toolchain and editor baseline for monte3l projects, plus a VS Code extension whose `m3l: Doctor` command checks a machine against it and only reports.
 
-Read @docs/design.md before changing behaviour. Decisions are in `docs/decisions/`.
+Read @../docs/design.md before changing behaviour. Decisions are in `docs/decisions/`.
 
 ## Commands
 
-<!-- The groundwork bootstrap fills this section with the commands that check a change.
-Until then there are none, and `verify` fails on purpose. -->
+There is no package manager, test runner or linter yet, and the `verify` check fails on
+purpose until the checks are wired into it. These are the commands that exist:
+
+| Command | What it checks |
+| --- | --- |
+| `node design/source/docs-kit/build.mjs --check` | Builds the docs site and checks its links, coverage and design integrity |
+| `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
+| `node bin/check-node-version.mjs` | Checks that workflows take their Node version from `.node-version` |
+
+Add a command here when a check lands, and wire it into `.github/workflows/verify.yml`.
 
 ## Conventions
 
@@ -21,3 +29,11 @@ Until then there are none, and `verify` fails on purpose. -->
 ## Gotchas
 
 <!-- Add a line here each time Claude gets something wrong twice: what it did, what is true. -->
+
+- `.claude/hooks/guard-secret-writes.mjs` blocks a Bash command it cannot tokenise if the
+  command names a writer such as `cp`, `sed` or `tee`. A backslash, an unclosed quote or a
+  variable in a `cp` target is enough. Write the command with literal paths and no inline
+  scripts, or use the Read, Edit and Write tools instead.
+- `enabledPlugins` in `.claude/settings.json` turns plugins on but installs nothing. Each
+  contributor runs `claude plugin install <name>@claude-plugins-official --scope project`
+  once per clone, and a CI run needs the same step.
