@@ -10,9 +10,10 @@ export default {
   siteUrl: "https://dev.monte3l.com",
   designDir: "design",
   // manifest: "package.json", // or ".claude-plugin/plugin.json": its homepage must equal siteUrl
-  navGroups: ["Start", "Security"],
+  navGroups: ["Start", "Project", "Security"],
   pages: [
     { src: "README.md", out: "index.html", group: "Start", label: "Overview" },
+    { src: "GOVERNANCE.md", out: "GOVERNANCE.html", group: "Project", label: "Governance" },
     { src: "SECURITY.md", out: "SECURITY.html", group: "Security", label: "Security policy" },
   ],
   exclude: [
