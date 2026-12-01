@@ -52,7 +52,8 @@ questions in [`docs/design.md`](docs/design.md).
 
 ## Requirements
 
-- **Node.js 24.** Pinned in `.node-version`, and used for the docs site check.
+- **Node.js 26.** Pinned in `.node-version`, and used for the docs site check and
+  the harness check. CI also runs both on Node 24 and 22, the Maintenance lines.
 
 ## Working on this repo
 
