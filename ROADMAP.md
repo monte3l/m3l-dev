@@ -17,10 +17,10 @@ The repository is being scaffolded from the organization blueprint. No feature w
 
 The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on and it becomes an issue.
 
-1. **A mise baseline.** `mise.toml` and a committed `mise.lock`, with `mise install --locked` in CI and exact versions for Node and pnpm. The tool pins in `blueprint/pins.json` may move into mise.
-2. **Editor files and fonts.** `.vscode/` starters, an `m3l` extension pack, a shared VS Code profile with the m3l theme, and Atkinson Hyperlegible Mono installed by the baseline.
-3. **The Doctor extension and its CLI.** The `m3l: Doctor` command in VS Code, sharing its checks with a CLI such as `groundwork doctor`, published to the Marketplace and Open VSX.
-4. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects.
+1. **A mise baseline.** `mise.toml` and a committed `mise.lock`, with `mise install --locked` in CI and exact versions for Node and pnpm. The tool pins in `blueprint/pins.json` may move into mise. (tracker: M3L-54)
+2. **Editor files and fonts.** `.vscode/` starters, an `m3l` extension pack, a shared VS Code profile with the m3l theme, and Atkinson Hyperlegible Mono installed by the baseline. (tracker: M3L-55)
+3. **The Doctor extension and its CLI.** The `m3l: Doctor` command in VS Code, sharing its checks with a CLI such as `groundwork doctor`, published to the Marketplace and Open VSX. (tracker: M3L-56)
+4. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
 The plan changes if mise does not hold up on a real second machine. The discussion that proposed this project makes that the condition for turning it into an issue.
 
