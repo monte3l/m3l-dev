@@ -78,7 +78,8 @@ workflow (`gh run view <id>` prints its file name) to its local reproduction:
 | --- | --- |
 | `verify.yml`, lane `Docs build` | `node design/source/docs-kit/build.mjs --check` |
 | `verify.yml`, lane `Harness grade` | `node bin/check-harness.mjs` (the `claude plugin validate` relay is skipped in CI, so run it locally too) |
-| `verify.yml`, lane `Node pin` | `node bin/check-node-version.mjs` |
+| `verify.yml`, lane `Toolchain pin` | `node bin/check-toolchain-pin.mjs` |
+| `verify.yml`, lanes `Toolchain (Linux)` and `Toolchain (macOS)` | `mise install --locked`, then compare `mise exec -- node --version` with `mise config get tools.node`. A failure here is usually `mise.lock` lacking a platform: run `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` |
 | `verify.yml`, job `verify` | Nothing to run: it fails only because a lane above did not succeed, so triage that lane |
 | `docs.yml` (build job) | `node design/source/docs-kit/build.mjs --check`, then `node design/source/docs-kit/build.mjs --out _site` |
 | `docs-freshness.yml` | `node design/source/docs-kit/freshness.mjs` |

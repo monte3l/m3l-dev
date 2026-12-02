@@ -6,7 +6,7 @@ reads. Keep it short, and change it when a decision changes.
 
 ## Context
 
-Tool versions are pinned in three places by hand, and the repository has no `.vscode/` or `.devcontainer/` to say how an editor should be set up. A second member's machine is where drift between machines starts to cost time. What exists today does not stop it: `.node-version` pins only the major version of Node.
+Tool versions were pinned in three places by hand, and the repository has no `.vscode/` or `.devcontainer/` to say how an editor should be set up. A second member's machine is where drift between machines starts to cost time. `.node-version` pinned only the major version of Node, so it could not stop it. `mise.toml` and `mise.lock` now replace it as the only pin (see [decision 0001](decisions/0001-mise-is-the-only-tool-pin.md)), and the editor files are still to come.
 
 ## Goals
 
@@ -31,7 +31,7 @@ Tool versions are pinned in three places by hand, and the repository has no `.vs
 
 Three parts fit together. mise pins the tools: `mise.toml` and a committed `mise.lock` hold exact versions and checksums, and CI installs them with `mise install --locked`. Editor starters in `blueprint/files/` (`.vscode/extensions.json` and `settings.json`), an `m3l` extension pack and a shared VS Code profile with the m3l theme set up the editor the same way for everyone. The `m3l: Doctor` command compares a machine as it is with what the lock and the starters say: the live tools against `mise.lock`, git commit signing, the recommended extensions, `.editorconfig` and the m3l-design version. It shows the results in the status bar and the Problems view and only reports.
 
-The aim is for the extension and a CLI to run the same checks, so CI and the editor agree. How the checks reach both is not decided, and is listed under open questions. No decision record exists yet.
+The aim is for the extension and a CLI to run the same checks, so CI and the editor agree. How the checks reach both is not decided, and is listed under open questions. The only decision record so far is [0001](decisions/0001-mise-is-the-only-tool-pin.md), on the tool pin.
 
 ## Open questions
 
