@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+/**
+ * Makes `mise.toml` the single authoritative toolchain pin. Fails when:
+ *
+ * - `mise.toml` or `mise.lock` is missing;
+ * - a tool in `mise.toml` is not pinned to an exact version (`latest`, a
+ *   prefix such as `26`, a range, or anything that is not a plain string);
+ * - a tool in `mise.toml` has no entry in `mise.lock` at that version;
+ * - a second pin file exists (`.node-version`, `.nvmrc`, `.tool-versions`);
+ * - a workflow sets a Node version by `node-version-file:` or by a number.
+ *   The `lts/-K` aliases stay allowed: the Maintenance lanes in `verify.yml`
+ *   test other Node lines on purpose, and they are not the pin.
+ */
+import process from "node:process";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { parseJsonFlag, createReporter, repoRoot } from "./lib/report.mjs";
+
+const EXACT_VERSION = /^\d+(\.\d+){1,3}([-+][0-9A-Za-z.-]+)?$/;
+const SECOND_PINS = [".node-version", ".nvmrc", ".tool-versions"];
+const NODE_VERSION_FILE = /node-version-file:/;
+const NODE_VERSION_NUMBER = /node-version:\s*['"]?\d/;
+
+/** Strips a trailing comment and the quotes around a TOML key or value. */
+function unquote(text) {
+  return text.trim().replace(/^["']|["']$/g, "");
+}
+
+/** The `[tools]` table of `mise.toml` as `{ name: rawValue }`. */
+export function parseTools(text) {
+  const tools = {};
+  let inTools = false;
+  for (const raw of text.split("\n")) {
+    const line = raw.replace(/\s+#.*$/, "").trim();
+    if (line === "" || line.startsWith("#")) continue;
+    if (line.startsWith("[")) {
+      inTools = line === "[tools]";
+      continue;
+    }
+    if (!inTools) continue;
+    const eq = line.indexOf("=");
+    if (eq === -1) continue;
+    tools[unquote(line.slice(0, eq))] = line.slice(eq + 1).trim();
+  }
+  return tools;
+}
+
+/** The locked versions of `mise.lock` as `{ name: [version, ...] }`. */
+export function parseLock(text) {
+  const locked = {};
+  let current = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const header = /^\[\[tools\.("?)([^\]"]+)\1\]\]$/.exec(line);
+    if (header) {
+      current = header[2];
+      locked[current] ??= [];
+      continue;
+    }
+    if (line.startsWith("[")) {
+      current = null;
+      continue;
+    }
+    const version = /^version\s*=\s*"([^"]+)"$/.exec(line);
+    if (version && current) locked[current].push(version[1]);
+  }
+  return locked;
+}
+
+/** Runs the check against a repository root and returns the reporter. */
+export function check(root, reporter) {
+  const tomlPath = join(root, "mise.toml");
+  const lockPath = join(root, "mise.lock");
+
+  if (!existsSync(tomlPath)) {
+    reporter.fail("mise.toml is missing at the repo root");
+    return;
+  }
+  if (!existsSync(lockPath)) {
+    reporter.fail("mise.lock is missing at the repo root");
+    return;
+  }
+
+  const tools = parseTools(readFileSync(tomlPath, "utf8"));
+  const locked = parseLock(readFileSync(lockPath, "utf8"));
+  const names = Object.keys(tools);
+
+  if (names.length === 0) {
+    reporter.fail("mise.toml has no tools under [tools]");
+  }
+
+  for (const name of names) {
+    const raw = tools[name];
+    const match = /^["']([^"']+)["']$/.exec(raw);
+    if (!match) {
+      reporter.fail(
+        `mise.toml pins ${name} with ${raw}, which is not a plain version string`,
+      );
+      continue;
+    }
+    const version = match[1];
+    if (!EXACT_VERSION.test(version)) {
+      reporter.fail(
+        `mise.toml pins ${name} to "${version}", which is not an exact version`,
+      );
+    } else if (!(locked[name] ?? []).includes(version)) {
+      reporter.fail(
+        `mise.lock has no entry for ${name} ${version}; run \`mise lock\``,
+      );
+    } else {
+      reporter.ok(`${name} ${version} is exact and locked`);
+    }
+  }
+
+  for (const file of SECOND_PINS) {
+    if (existsSync(join(root, file))) {
+      reporter.fail(`${file} is a second pin; mise.toml is the only one`);
+    }
+  }
+
+  const workflowsDir = join(root, ".github", "workflows");
+  if (existsSync(workflowsDir)) {
+    for (const entry of readdirSync(workflowsDir)) {
+      if (!entry.endsWith(".yml") && !entry.endsWith(".yaml")) continue;
+      const text = readFileSync(join(workflowsDir, entry), "utf8");
+      if (NODE_VERSION_FILE.test(text) || NODE_VERSION_NUMBER.test(text)) {
+        reporter.fail(
+          `.github/workflows/${entry} sets a Node version outside mise.toml`,
+        );
+      } else {
+        reporter.ok(`.github/workflows/${entry} sets no Node version of its own`);
+      }
+    }
+  }
+}
+
+// Run only when executed directly, so the parsers can be imported.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const reporter = createReporter(parseJsonFlag(process.argv.slice(2)));
+  check(repoRoot(), reporter);
+  reporter.finish();
+}
