@@ -27,10 +27,18 @@ Docs at [dev.monte3l.com](https://dev.monte3l.com).
 
 ## Quickstart
 
-There are no prerequisites yet. See [Requirements](#requirements).
+The only prerequisite is mise. See [Requirements](#requirements).
 
-There is nothing to install or run yet, so there are no steps. The first thing
-to ship will be the mise baseline.
+> [!WARNING]
+> The mise baseline has not been checked on a second machine yet (M3L-1). Treat
+> these steps as unverified until the roadmap says otherwise.
+
+1. Install mise. On an Apple Silicon Mac use Homebrew, `brew install mise`. On
+   an Intel Mac use MacPorts, `sudo port install mise`.
+2. In a clone of this repository, run `mise trust`, then `mise install --locked`.
+3. Run the checks under [Working on this repo](#working-on-this-repo) with
+   `mise exec -- <command>`, or activate mise in your shell
+   (`mise help activate`) and run them as written.
 
 To follow what ships next, read the [roadmap](ROADMAP.md).
 
@@ -52,23 +60,35 @@ questions in [`docs/design.md`](docs/design.md).
 
 ## Requirements
 
-- **Node.js 26.** Pinned in `.node-version`, and used for the docs site check and
-  the harness check. CI also runs both on Node 24 and 22, the Maintenance lines.
+- **mise.** It installs the tools. `min_version` in `mise.toml` says which
+  release the project needs.
+- **Node.js 26 and pnpm 12.** Pinned to exact versions in `mise.toml` and locked
+  in `mise.lock`, and used for the docs site check and the harness check. CI
+  also runs both checks on Node 24 and 22, the Maintenance lines.
 
 ## Working on this repo
 
-Three checks run on every pull request, each as a lane of the `verify` workflow,
-and the `verify` check passes only when all three do. You can run each one locally.
+These checks run on every pull request, each as a lane of the `verify` workflow,
+and the `verify` check passes only when all of them do. You can run each one locally.
 
 ```sh
+# Installs exactly the tools mise.lock records (the two Toolchain lanes run this)
+mise install --locked
+
 # Builds the docs site and checks its links, coverage and design integrity
 node design/source/docs-kit/build.mjs --check
 
 # Grades the Claude Code harness under .claude/
 node bin/check-harness.mjs
 
-# Checks that every workflow takes its Node version from .node-version
-node bin/check-node-version.mjs
+# Checks that mise.toml is the only pin: exact versions, all locked, no second pin
+node bin/check-toolchain-pin.mjs
+```
+
+After you change `mise.toml`, refresh the lock and commit both files:
+
+```sh
+mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64
 ```
 
 See [`CONTRIBUTING.md`](https://github.com/monte3l/.github/blob/main/CONTRIBUTING.md) for the pull request workflow.

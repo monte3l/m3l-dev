@@ -6,14 +6,20 @@ Read @../docs/design.md before changing behaviour. Decisions are in `docs/decisi
 
 ## Commands
 
-There is no package manager, test runner or linter yet. These three commands are the lanes
-of `.github/workflows/verify.yml`, and the `verify` check passes only when all of them do:
+There is no test runner or linter yet. mise pins the tools: `mise.toml` holds exact versions
+and `mise.lock` their checksums, and nothing else pins a Node or pnpm version. These commands
+are the lanes of `.github/workflows/verify.yml`, and the `verify` check passes only when all of
+them do:
 
 | Command | What it checks |
 | --- | --- |
+| `mise install --locked` | Installs exactly the tools `mise.lock` records, and fails if the lock lacks one |
 | `node design/source/docs-kit/build.mjs --check` | Builds the docs site and checks its links, coverage and design integrity |
 | `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
-| `node bin/check-node-version.mjs` | Checks that workflows take their Node version from `.node-version` |
+| `node bin/check-toolchain-pin.mjs` | Checks that `mise.toml` is the only pin: exact versions, all locked, no second pin file |
+
+After changing `mise.toml`, refresh the lock with
+`mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` and commit both files.
 
 Add a command here when a check lands, and add it to `.github/workflows/verify.yml` as a lane
 of its own, listed in the `needs` of the `verify` job.

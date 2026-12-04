@@ -30,7 +30,7 @@ The plan changes if mise does not hold up on a real second machine. The discussi
 
 ## Unverified
 
-No claim is listed as unverified yet.
+- **mise holds up on a real second machine.** The baseline is built, with CI lanes on Linux and macOS, but nobody has run it on a machine other than the one it was developed on. Until that is recorded, [decision 0001](docs/decisions/0001-mise-is-the-only-tool-pin.md) stays proposed and the rest of the plan is conditional. (tracker: M3L-1)
 
 ## What this project will not do
 
