@@ -84,6 +84,23 @@ jobs:
       # no second pin file, and no workflow that sets a Node version by number.
       - run: node bin/check-toolchain-pin.mjs
 
+  editor-files:
+    name: Editor files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
+      # The starters in `editor/vscode/` are the source: `.vscode/`, the `m3l`
+      # extension pack and `editor/m3l.code-profile` must match them.
+      - run: node bin/check-editor-files.mjs
+
   # The same locked install on a second operating system. These lanes are
   # supporting evidence for M3L-1 (mise holds up on a real second machine),
   # not a replacement for running it by hand on one.
@@ -188,6 +205,7 @@ jobs:
       - docs
       - harness
       - toolchain-pin
+      - editor-files
       - toolchain-linux
       - toolchain-macos
       - doctor

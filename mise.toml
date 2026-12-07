@@ -7,3 +7,9 @@ min_version = "2026.11.16"
 [tools]
 node = "26.14.0"
 pnpm = "12.25.1"
+
+# Installs Atkinson Hyperlegible Mono, the editor font, for the current user.
+# See editor/README.md.
+[tasks.fonts]
+description = "Install the editor font (Atkinson Hyperlegible Mono)"
+run = "node bin/install-fonts.mjs"

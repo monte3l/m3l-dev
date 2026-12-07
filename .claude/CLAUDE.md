@@ -17,6 +17,7 @@ them do:
 | `node design/source/docs-kit/build.mjs --check` | Builds the docs site and checks its links, coverage and design integrity |
 | `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
 | `node bin/check-toolchain-pin.mjs` | Checks that `mise.toml` is the only pin: exact versions, all locked, no second pin file |
+| `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the extension pack and `editor/m3l.code-profile` agree (`--write` rebuilds the derived files) |
 | `node --test "tests/*.test.mjs"` | Tests the Doctor checks, the extension's presentation and the CLI |
 | `node bin/m3l-doctor.mjs --skip signing` | Runs the Doctor on this repository, as the `Doctor` lane does |
 

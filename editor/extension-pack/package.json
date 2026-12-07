@@ -1,0 +1,26 @@
+{
+  "name": "m3l",
+  "displayName": "m3l",
+  "description": "The VS Code extensions every monte3l project recommends, installed together.",
+  "version": "0.1.0",
+  "publisher": "monte3l",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://dev.monte3l.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/monte3l/m3l-dev",
+    "directory": "editor/extension-pack"
+  },
+  "engines": {
+    "vscode": "^1.105.0"
+  },
+  "categories": [
+    "Extension Packs"
+  ],
+  "extensionPack": [
+    "EditorConfig.EditorConfig",
+    "hverlin.mise-vscode",
+    "GitHub.vscode-github-actions"
+  ]
+}

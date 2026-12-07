@@ -1,0 +1,8 @@
+{
+  "editor.fontFamily": "'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  "editor.fontLigatures": false,
+  "terminal.integrated.fontFamily": "'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  "editor.renderWhitespace": "trailing",
+  "files.eol": "\n",
+  "extensions.ignoreRecommendations": false
+}

@@ -50,9 +50,10 @@ To follow what ships next, read the [roadmap](ROADMAP.md).
 
 Three parts fit together. **mise** pins the tools: `mise.toml` and a committed
 `mise.lock` hold exact versions and checksums, and CI installs them with
-`mise install --locked`. **Editor starters** in `blueprint/files/`, such as
-`.vscode/extensions.json` and `settings.json`, with an `m3l` extension pack and
-a shared profile, set up the editor the same way for everyone. The **`m3l:
+`mise install --locked`. **Editor starters** in [`editor/`](editor/README.md), such as
+`.vscode/extensions.json` and `settings.json`, with an `m3l` extension pack, a
+shared profile and the Atkinson Hyperlegible Mono font (`mise run fonts`), set
+up the editor the same way for everyone. The **`m3l:
 Doctor`** command compares a machine as it is against what the lock and the
 starters say: the live tools against `mise.lock`, git commit signing, the
 recommended extensions, `.editorconfig` and the m3l-design version. It shows
@@ -88,6 +89,9 @@ node bin/check-harness.mjs
 
 # Checks that mise.toml is the only pin: exact versions, all locked, no second pin
 node bin/check-toolchain-pin.mjs
+
+# Checks that the editor starters, .vscode/, the extension pack and the profile agree
+node bin/check-editor-files.mjs
 
 # Tests the Doctor, then runs it on this repository
 node --test "tests/*.test.mjs"
