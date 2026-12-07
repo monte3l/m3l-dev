@@ -1,0 +1,75 @@
+# Editor setup
+
+The files in this folder set up VS Code the same way on every machine: the
+same extensions, the same few settings and the same font. They are the
+starters other monte3l repositories copy, and this repository uses them too,
+as its own `.vscode/`.
+
+| File | What it is |
+| --- | --- |
+| `vscode/extensions.json` | The recommended extensions. VS Code offers to install them when a folder opens. |
+| `vscode/settings.json` | The shared workspace settings: the font, no ligatures, trailing whitespace shown, LF line ends. |
+| `m3l.code-profile` | A VS Code profile built from the two files above, for setting up a whole editor rather than one folder. |
+| `extension-pack/` | The `monte3l.m3l` extension pack, which installs the recommended extensions in one step. |
+
+The two starters are the source. `.vscode/`, the profile and the pack's list
+are derived from them, and the `Editor files` lane of the `verify` workflow
+fails when they drift apart.
+
+## The recommended extensions
+
+| Extension | Why |
+| --- | --- |
+| `EditorConfig.EditorConfig` | Applies `.editorconfig`, which every monte3l repository carries. |
+| `hverlin.mise-vscode` | Uses the tools that `mise.toml` and `mise.lock` pin, so the editor runs the same Node as CI. |
+| `GitHub.vscode-github-actions` | Checks the workflow files under `.github/workflows/`. |
+
+## Set up a repository
+
+1. Copy `vscode/extensions.json` and `vscode/settings.json` into the
+   repository's `.vscode/` folder.
+2. Commit them. VS Code then recommends the same extensions to everyone who
+   opens the folder.
+
+## Set up an editor
+
+1. Install the font with `mise run fonts` in a clone of m3l-dev. See
+   [The font](#the-font).
+2. In VS Code, open the Profiles editor, choose **Import Profile...** and pick
+   `editor/m3l.code-profile`. Create the profile, and VS Code installs its
+   extensions into it.
+3. Open a folder with that profile, or start VS Code with
+   `code --profile m3l`.
+
+> [!NOTE]
+> The profile carries no colour theme yet. The m3l theme is still being made
+> in m3l-themes, and it is added to the profile once it ships.
+
+## The extension pack
+
+`extension-pack/package.json` is an extension pack manifest with the id
+`monte3l.m3l`. It is not published to the Visual Studio Marketplace or Open
+VSX yet, so the profile and `extensions.json` list each extension on its own.
+Until it is published, it can be packaged with `npx @vscode/vsce package` in
+that folder and installed with `code --install-extension` on the `.vsix` file.
+That route has not been tried yet.
+
+## The font
+
+The editor font is Atkinson Hyperlegible Mono, the monospace face of
+m3l-design. `mise run fonts` runs `bin/install-fonts.mjs`, which downloads the
+two variable font files (upright and italic) from the upstream repository at a
+pinned commit, checks each against a SHA-256 recorded in the script, and only
+then writes it to the user font folder. A second run changes nothing.
+
+| Platform | Folder |
+| --- | --- |
+| macOS | `~/Library/Fonts` |
+| Linux | `$XDG_DATA_HOME/fonts`, by default `~/.local/share/fonts`, then `fc-cache` refreshes fontconfig |
+| Windows | Not supported yet: per-user fonts there also need a registry entry |
+
+`node bin/install-fonts.mjs --check` reports whether the font is installed and
+changes nothing. `--dir DIR` installs into another folder.
+
+The font is licensed under the SIL Open Font License 1.1. Its copyright and
+licence text are in `design/source/licenses/`.

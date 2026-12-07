@@ -17,6 +17,7 @@ them do:
 | `node design/source/docs-kit/build.mjs --check` | Builds the docs site and checks its links, coverage and design integrity |
 | `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
 | `node bin/check-toolchain-pin.mjs` | Checks that `mise.toml` is the only pin: exact versions, all locked, no second pin file |
+| `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the extension pack and `editor/m3l.code-profile` agree (`--write` rebuilds the derived files) |
 
 After changing `mise.toml`, refresh the lock with
 `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` and commit both files.

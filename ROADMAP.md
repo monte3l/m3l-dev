@@ -17,7 +17,7 @@ The repository is being scaffolded from the organization blueprint. No feature w
 
 The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on and it becomes an issue.
 
-1. **Editor files and fonts.** `.vscode/` starters, an `m3l` extension pack, a shared VS Code profile with the m3l theme, and Atkinson Hyperlegible Mono installed by the baseline. (tracker: M3L-55)
+1. **The m3l theme in the editor profile.** The `.vscode/` starters, the `m3l` extension pack, the shared profile and the font have shipped in [`editor/`](editor/README.md). The profile gains the m3l colour theme once m3l-themes publishes it. (tracker: M3L-179)
 2. **The Doctor extension and its CLI.** The `m3l: Doctor` command in VS Code, sharing its checks with a CLI such as `groundwork doctor`, published to the Marketplace and Open VSX. (tracker: M3L-56)
 3. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
@@ -25,7 +25,8 @@ Each item builds on the mise baseline in `mise.toml` and `mise.lock`, which held
 
 ## Known limits
 
-No limit is listed yet.
+- **The `m3l` extension pack is not published.** It is a manifest in `editor/extension-pack/` until it reaches the Visual Studio Marketplace and Open VSX, so the starters and the profile list each extension on their own. (tracker: M3L-180)
+- **`mise run fonts` does not support Windows.** Per-user fonts there also need a registry entry. Install Atkinson Hyperlegible Mono by hand on Windows.
 
 ## Unverified
 
