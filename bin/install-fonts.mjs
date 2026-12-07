@@ -22,9 +22,19 @@
 import process from "node:process";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseJsonFlag, createReporter } from "./lib/report.mjs";
 
 // googlefonts/atkinson-hyperlegible-next-mono, the source m3l-design's font
@@ -42,6 +52,10 @@ export const FONTS = [
     sha256: "e18f523877530e4abe229df6a36d394326254da488a7f5abb9b7b5ea8f780cd4",
   },
 ];
+
+// Each pinned file is about 55 KB. Anything far larger is not the font, so stop
+// reading instead of holding it in memory.
+const MAX_BYTES = 1024 * 1024;
 
 /** The user font folder for a platform, or null where none is supported. */
 export function fontDir(platform = process.platform, env = process.env, home = homedir()) {
@@ -67,14 +81,45 @@ export function fontState(dir, font) {
 }
 
 async function download(font) {
-  const response = await fetch(fontUrl(font.file));
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${fontUrl(font.file)}`);
-  const buffer = Buffer.from(await response.arrayBuffer());
+  const url = fontUrl(font.file);
+  // The pinned URL never redirects, so a redirect means something changed.
+  const response = await fetch(url, { redirect: "error" });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+  if (Number(response.headers.get("content-length")) > MAX_BYTES) {
+    throw new Error(`${font.file} is larger than ${MAX_BYTES} bytes`);
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.length;
+    if (size > MAX_BYTES) throw new Error(`${font.file} is larger than ${MAX_BYTES} bytes`);
+    chunks.push(chunk);
+  }
+  const buffer = Buffer.concat(chunks);
   const actual = sha256(buffer);
   if (actual !== font.sha256) {
     throw new Error(`checksum mismatch for ${font.file}: expected ${font.sha256}, got ${actual}`);
   }
   return buffer;
+}
+
+/** Writes verified bytes next to the target, then renames, so no half file is left. */
+function writeVerified(path, buffer) {
+  const partial = `${path}.${process.pid}.partial`;
+  // "wx" refuses an existing file or link at the temporary name, so only a
+  // file this run created is ever removed below.
+  const fd = openSync(partial, "wx");
+  try {
+    try {
+      writeFileSync(fd, buffer);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(partial, path);
+  } catch (error) {
+    rmSync(partial, { force: true });
+    throw error;
+  }
 }
 
 /** Checks, or installs, every font into `dir`. */
@@ -93,10 +138,7 @@ export async function run(dir, reporter, { checkOnly = false } = {}) {
     try {
       const buffer = await download(font);
       mkdirSync(dir, { recursive: true });
-      const path = join(dir, font.file);
-      const partial = `${path}.partial`;
-      writeFileSync(partial, buffer);
-      renameSync(partial, path);
+      writeVerified(join(dir, font.file), buffer);
       wrote = true;
       reporter.ok(`${font.file} ${state === "missing" ? "installed" : "replaced"} in ${dir}`);
     } catch (error) {
@@ -121,7 +163,8 @@ function refreshFontCache(dir, reporter) {
 }
 
 // Run only when executed directly, so the helpers can be imported.
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL encodes spaces and other characters the same way import.meta.url does.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2);
   const reporter = createReporter(parseJsonFlag(argv));
   const dirFlag = argv.indexOf("--dir");

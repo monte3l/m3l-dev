@@ -16,6 +16,7 @@
 import process from "node:process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseJsonFlag, createReporter, repoRoot } from "./lib/report.mjs";
 
 const EXTENSIONS = "editor/vscode/extensions.json";
@@ -150,7 +151,8 @@ export function check(root, reporter, { write = false } = {}) {
 }
 
 // Run only when executed directly, so buildProfile can be imported.
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL encodes spaces and other characters the same way import.meta.url does.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2);
   const reporter = createReporter(parseJsonFlag(argv));
   check(repoRoot(), reporter, { write: argv.includes("--write") });
