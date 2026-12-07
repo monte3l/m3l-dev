@@ -1,6 +1,6 @@
 # mise is the only tool pin
 
-- **Status:** proposed. It becomes accepted when M3L-1 records that mise holds up on a real second machine.
+- **Status:** accepted on 2026-12-07, when M3L-1 recorded that mise holds up on a real second machine (Linux x86_64 and an Intel Mac).
 - **Date:** 2026-12-02
 
 ## Context

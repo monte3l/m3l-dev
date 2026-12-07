@@ -29,9 +29,9 @@ Docs at [dev.monte3l.com](https://dev.monte3l.com).
 
 The only prerequisite is mise. See [Requirements](#requirements).
 
-> [!WARNING]
-> The mise baseline has not been checked on a second machine yet (M3L-1). Treat
-> these steps as unverified until the roadmap says otherwise.
+> [!NOTE]
+> These steps passed on Linux x86_64 and on an Intel Mac with MacPorts. Apple
+> Silicon and the Homebrew and mise.run installers have not been tried yet.
 
 1. Install mise. On an Apple Silicon Mac use Homebrew, `brew install mise`. On
    an Intel Mac use MacPorts, `sudo port install mise`.

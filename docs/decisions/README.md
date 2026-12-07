@@ -11,4 +11,4 @@ says so, and the old one is marked superseded with a link forward.
 
 | Record | Status | Decision |
 | ------ | ------ | -------- |
-| [0001](0001-mise-is-the-only-tool-pin.md) | proposed | `mise.toml` and `mise.lock` are the only tool pin, and `.node-version` is deleted |
+| [0001](0001-mise-is-the-only-tool-pin.md) | accepted | `mise.toml` and `mise.lock` are the only tool pin, and `.node-version` is deleted |
