@@ -5,8 +5,9 @@ name: Verify
 # name `verify` (the last job below) is what the org `main` ruleset requires,
 # so keep it.
 #
-# Lanes: `docs`, `harness`, `node-version`, and `node-lts-1` and `node-lts-2`
-# (the docs and harness checks on Node's Maintenance lines: see "Node LTS
+# Lanes: `docs`, `harness`, `toolchain-pin`, `toolchain-linux` and
+# `toolchain-macos`, and `node-lts-1` and `node-lts-2` (the docs and harness
+# checks on Node's Maintenance lines: see "Node LTS
 # policy" in the org blueprint). Add a lane (format, lint, build,
 # test) as a job of its own, never a matrix, so a failure names its concern, and
 # add it to the `needs` list of `verify`, the only place lanes are enumerated.
@@ -31,8 +32,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Each lane is a job of its own, so a failure names its concern. The Node
-  # version comes from `.node-version`, the file the repository owns.
+  # Each lane is a job of its own, so a failure names its concern. The tools
+  # come from `mise.toml` and `mise.lock`, installed with `--locked`.
   docs:
     name: Docs build
     runs-on: ubuntu-latest
@@ -41,9 +42,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          node-version-file: .node-version
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
       # Builds the site and checks its links, page coverage and design integrity.
       - run: node design/source/docs-kit/build.mjs --check
 
@@ -55,29 +58,71 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          node-version-file: .node-version
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
       # Grades `.claude/` and CLAUDE.md. Anthropic's own `claude plugin validate`
       # is relayed only when the `claude` CLI is installed, so it is skipped here.
       - run: node bin/check-harness.mjs
 
-  node-version:
-    name: Node pin
+  toolchain-pin:
+    name: Toolchain pin
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          node-version-file: .node-version
-      # Every workflow that sets up Node must take its version from `.node-version`.
-      - run: node bin/check-node-version.mjs
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
+      # `mise.toml` is the only pin: exact versions, every one in `mise.lock`,
+      # no second pin file, and no workflow that sets a Node version by number.
+      - run: node bin/check-toolchain-pin.mjs
+
+  # The same locked install on a second operating system. These lanes are
+  # supporting evidence for M3L-1 (mise holds up on a real second machine),
+  # not a replacement for running it by hand on one.
+  toolchain-linux:
+    name: Toolchain (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
+      - run: |
+          test "$(mise exec -- node --version)" = "v$(mise config get tools.node)"
+          test "$(mise exec -- pnpm --version)" = "$(mise config get tools.pnpm)"
+
+  toolchain-macos:
+    name: Toolchain (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
+      - run: |
+          test "$(mise exec -- node --version)" = "v$(mise config get tools.node)"
+          test "$(mise exec -- pnpm --version)" = "$(mise config get tools.pnpm)"
 
   # The Maintenance lanes: separate jobs, never a matrix, and `lts/-K` rather
-  # than a number because the `Node pin` check above refuses a number after
+  # than a number because the `Toolchain pin` check above refuses a number after
   # `node-version:`. `lts/-1` is Node 24 and `lts/-2` is Node 22 (end of life
   # 2027-04-30; delete its lane and drop it from `needs` then). They run the
   # two checks whose result depends on Node: the docs site and the harness
@@ -116,7 +161,14 @@ jobs:
   verify:
     name: verify
     runs-on: ubuntu-latest
-    needs: [docs, harness, node-version, node-lts-1, node-lts-2]
+    needs:
+      - docs
+      - harness
+      - toolchain-pin
+      - toolchain-linux
+      - toolchain-macos
+      - node-lts-1
+      - node-lts-2
     if: always()
     timeout-minutes: 5
     steps:

@@ -1,0 +1,9 @@
+# The one place the toolchain is pinned. `mise.lock` records the checksums.
+# Install with `mise install --locked`; refresh the lock with
+# `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64`.
+# See docs/decisions/0001-mise-is-the-only-tool-pin.md.
+min_version = "2026.11.16"
+
+[tools]
+node = "26.14.0"
+pnpm = "12.25.1"
