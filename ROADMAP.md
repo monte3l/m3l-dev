@@ -11,17 +11,16 @@ stay true until something changes are written here.
 
 ## Now
 
-The repository is being scaffolded from the organization blueprint. No feature work is under way.
+The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a second machine (tracker: M3L-1). The `m3l: Doctor` checks, their CLI in `bin/m3l-doctor.mjs` and the VS Code extension in `extension/` are on main too (tracker: M3L-56). Work is under way on the last part of the first stable release, 1.0.0:
+
+1. **Editor files and fonts.** `.vscode/` starters, an `m3l` extension pack, a shared VS Code profile with the m3l theme, and Atkinson Hyperlegible Mono installed by the baseline. (tracker: M3L-55)
 
 ## Next 12 months
 
-The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on and it becomes an issue.
+The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on.
 
-1. **Editor files and fonts.** `.vscode/` starters, an `m3l` extension pack, a shared VS Code profile with the m3l theme, and Atkinson Hyperlegible Mono installed by the baseline. (tracker: M3L-55)
-2. **Publish the Doctor extension.** The `m3l: Doctor` command and its CLI are in `extension/` and `bin/m3l-doctor.mjs`. What is left is a release to the Marketplace and Open VSX, and checking the editor settings and profile as well as the extensions. (tracker: M3L-178)
-3. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
-
-Each item builds on the mise baseline in `mise.toml` and `mise.lock`, which held up on a second machine (tracker: M3L-1).
+1. **Publish the Doctor extension.** What is left is a release to the Marketplace and Open VSX, and checking the editor settings and profile as well as the extensions. (tracker: M3L-178)
+2. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
 ## Known limits
 

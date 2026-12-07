@@ -4,6 +4,16 @@
 // Docs kit config. The kit is design/source/docs-kit/ (vendored from m3l-design);
 // its README documents every key. Every tracked *.md file must be a page or be
 // excluded with a reason, or `node design/source/docs-kit/build.mjs --check` fails.
+
+import { existsSync } from "node:fs";
+
+// release-please writes CHANGELOG.md in the release pull request, so the file is
+// missing on main until the first release merges. The check also fails on an
+// exclude that matches no file, so this entry applies only once the file exists.
+const changelogExclude = existsSync(new URL("./CHANGELOG.md", import.meta.url))
+  ? [{ glob: "CHANGELOG.md", reason: "release notes live on the GitHub releases page" }]
+  : [];
+
 export default {
   title: "m3l-dev",
   repo: "https://github.com/monte3l/m3l-dev",
@@ -18,6 +28,7 @@ export default {
     { src: "SECURITY.md", out: "SECURITY.html", group: "Security", label: "Security policy" },
   ],
   exclude: [
+    ...changelogExclude,
     { glob: "design/README.md", reason: "the marker of the m3l-design copy, not reader-facing" },
     { glob: ".claude/**", reason: "instructions for coding agents, not reader-facing" },
     { glob: "ROADMAP.md", reason: "the maintainers' plan, tracked in the repository, not a page of the site" },
