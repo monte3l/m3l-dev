@@ -1,0 +1,293 @@
+// SPDX-FileCopyrightText: 2026 Enrico Lionello (enri3l), Giulia Montevecchi (giulmonte), monte3l
+// SPDX-License-Identifier: MIT
+//
+// Tests for the Doctor checks (extension/lib/checks.cjs), the extension's
+// presentation (extension/lib/present.cjs) and the CLI (bin/m3l-doctor.mjs).
+// Commands are faked, so the tests need neither mise, git config nor VS Code.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import checks from "../extension/lib/checks.cjs";
+import present from "../extension/lib/present.cjs";
+import { parseArgs, formatReport } from "../bin/m3l-doctor.mjs";
+
+const { runChecks, parseJsonc, parseMiseToml, parseMiseLock, compareVersions, summarize } = checks;
+
+const MISE_TOML = `min_version = "2026.11.16"
+
+[tools]
+node = "26.14.0"
+pnpm = "12.25.1"
+`;
+
+const MISE_LOCK = `lockfile_version = 5
+
+[[tools.node]]
+version = "26.14.0"
+
+[tools.node."platforms.linux-x64"]
+checksum = "sha256:00"
+
+[[tools.pnpm]]
+version = "12.25.1"
+`;
+
+function current(node = "26.14.0", pnpm = "12.25.1", installed = true) {
+  return JSON.stringify({
+    node: [{ version: node, installed, active: true }],
+    pnpm: [{ version: pnpm, installed, active: true }],
+  });
+}
+
+/** A temporary repository with the given files. */
+function repo(files) {
+  const root = mkdtempSync(join(tmpdir(), "m3l-doctor-"));
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  return root;
+}
+
+/** A fake `run` answering from a table keyed by "cmd arg arg". */
+function fakeRun(table) {
+  return async (cmd, args) => {
+    const key = [cmd, ...args.filter((a, i) => !(args[i - 1] === "-C" || a === "-C"))].join(" ");
+    const hit = table[key];
+    if (hit === undefined) return { ok: false, stdout: "", stderr: "not found" };
+    return { ok: true, stdout: hit, stderr: "" };
+  };
+}
+
+const HEALTHY = {
+  "mise --version": "2026.11.16 linux-x64 (2026-11-30)\n",
+  "mise ls --current --json": current(),
+  "git --version": "git version 2.50.0\n",
+  "git config --get commit.gpgsign": "true\n",
+  "git config --get user.signingkey": "~/.ssh/id_ed25519.pub\n",
+  "git config --get gpg.format": "ssh\n",
+};
+
+function byId(results) {
+  return Object.fromEntries(results.map((r) => [r.id, r]));
+}
+
+test("parsers read mise.toml, mise.lock and JSONC", () => {
+  assert.deepEqual(parseMiseToml(MISE_TOML), {
+    minVersion: "2026.11.16",
+    tools: { node: "26.14.0", pnpm: "12.25.1" },
+  });
+  assert.deepEqual(parseMiseLock(MISE_LOCK), { node: ["26.14.0"], pnpm: ["12.25.1"] });
+  assert.deepEqual(
+    parseJsonc('{\n  // comment\n  "recommendations": ["a.b", "c//d", /* x */],\n}\n'),
+    { recommendations: ["a.b", "c//d"] },
+  );
+  assert.equal(compareVersions("2026.11.16", "2026.11.16"), 0);
+  assert.equal(compareVersions("2026.9.1", "2026.11.16"), -1);
+  assert.equal(compareVersions("2027.1.0", "2026.11.16"), 1);
+});
+
+test("a healthy machine passes every check", async () => {
+  const root = repo({
+    "mise.toml": MISE_TOML,
+    "mise.lock": MISE_LOCK,
+    ".editorconfig": "root = true\n",
+    ".vscode/extensions.json": '{ "recommendations": ["EditorConfig.EditorConfig"] }',
+  });
+  try {
+    const results = await runChecks({
+      root,
+      run: fakeRun(HEALTHY),
+      installedExtensions: async () => ["editorconfig.editorconfig"],
+    });
+    const r = byId(results);
+    assert.equal(r.mise.status, "pass");
+    assert.equal(r.tools.status, "pass");
+    assert.equal(r.signing.status, "pass");
+    assert.equal(r.extensions.status, "pass");
+    assert.equal(r.editorconfig.status, "pass");
+    assert.equal(r.design.status, "skip");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("drift fails or warns, and names the file to look at", async () => {
+  const root = repo({
+    "mise.toml": MISE_TOML,
+    "mise.lock": MISE_LOCK,
+    ".editorconfig": "[*]\nindent_size = 2\n",
+    "editor/vscode/extensions.json": '{ "recommendations": ["monte3l.m3l"] }',
+  });
+  try {
+    const results = await runChecks({
+      root,
+      run: fakeRun({
+        ...HEALTHY,
+        "mise --version": "2026.9.1 macos-arm64\n",
+        "mise ls --current --json": current("24.1.0"),
+        "git config --get commit.gpgsign": "false\n",
+      }),
+      installedExtensions: async () => [],
+    });
+    const r = byId(results);
+    assert.equal(r.mise.status, "fail");
+    assert.match(r.mise.message, /older than min_version 2026\.11\.16/);
+    assert.equal(r.tools.status, "fail");
+    assert.match(r.tools.message, /node is 24\.1\.0, the lock says 26\.14\.0/);
+    assert.equal(r.tools.file, "mise.lock");
+    assert.equal(r.signing.status, "fail");
+    assert.equal(r.signing.file, undefined);
+    assert.equal(r.extensions.status, "warn");
+    assert.equal(r.extensions.file, "editor/vscode/extensions.json");
+    assert.equal(r.editorconfig.status, "warn");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("missing mise, a tool not installed and a stale lock fail", async () => {
+  const root = repo({
+    "mise.toml": MISE_TOML.replace('pnpm = "12.25.1"', 'pnpm = "12.26.0"'),
+    "mise.lock": MISE_LOCK,
+  });
+  try {
+    const noMise = byId(await runChecks({ root, run: fakeRun({}) }, { only: ["mise", "tools"] }));
+    assert.equal(noMise.mise.status, "fail");
+    assert.equal(noMise.tools.status, "skip");
+
+    const r = byId(
+      await runChecks(
+        { root, run: fakeRun({ ...HEALTHY, "mise ls --current --json": current("26.14.0", "12.25.1", false) }) },
+        { only: ["tools"] },
+      ),
+    );
+    assert.equal(r.tools.status, "fail");
+    assert.match(r.tools.message, /node 26\.14\.0 is not installed/);
+    assert.match(r.tools.message, /pnpm 12\.26\.0 is not in mise\.lock/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the design check verifies the vendored copy against SHA256SUMS", async () => {
+  const body = "tokens\n";
+  const sum = createHash("sha256").update(body).digest("hex");
+  const root = repo({
+    "design/README.md": "- **Version copied:** `v1.6.0`\n",
+    "design/tokens.css": body,
+    "design/SHA256SUMS": `${sum}  tokens.css\n${"0".repeat(64)}  source/gone.md\n`,
+  });
+  try {
+    const r = byId(await runChecks({ root, run: fakeRun({}) }, { only: ["design"] }));
+    assert.equal(r.design.status, "fail");
+    assert.match(r.design.message, /v1\.6\.0/);
+    assert.match(r.design.message, /source\/gone\.md \(missing\)/);
+    assert.doesNotMatch(r.design.message, /tokens\.css/);
+
+    writeFileSync(join(root, "design/SHA256SUMS"), `${sum}  tokens.css\n`);
+    const ok = byId(await runChecks({ root, run: fakeRun({}) }, { only: ["design"] }));
+    assert.equal(ok.design.status, "pass");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("nothing to read means skip, and an unknown check id throws", async () => {
+  const root = repo({});
+  try {
+    const results = await runChecks({ root, run: fakeRun({}) }, { skip: ["signing"] });
+    assert.deepEqual(
+      results.map((r) => r.status),
+      ["skip", "skip", "skip", "skip", "skip"],
+    );
+    await assert.rejects(runChecks({ root }, { only: ["nope"] }), /Unknown check "nope"/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a check that throws becomes a fail result", async () => {
+  const root = repo({ "mise.toml": MISE_TOML });
+  try {
+    const r = byId(
+      await runChecks(
+        { root, run: async () => { throw new Error("boom"); } },
+        { only: ["mise"] },
+      ),
+    );
+    assert.equal(r.mise.status, "fail");
+    assert.match(r.mise.message, /boom/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("present.plan maps results to diagnostics and the status bar", () => {
+  const results = [
+    { id: "tools", title: "Locked tools", status: "fail", message: "x.", file: "mise.lock", hint: "Run it." },
+    { id: "signing", title: "Commit signing", status: "warn", message: "y." },
+    { id: "design", title: "m3l-design copy", status: "pass", message: "z.", file: "design/README.md" },
+  ];
+  const p = present.plan(results);
+  assert.deepEqual(
+    p.diagnostics.map((d) => [d.file, d.severity, d.code]),
+    [["mise.lock", "error", "tools"], [null, "warning", "signing"]],
+  );
+  assert.equal(p.status.text, "$(error) m3l: 1");
+  assert.equal(present.plan([results[2]]).status.text, "$(check) m3l");
+  assert.equal(present.plan([results[1]]).status.text, "$(warning) m3l: 1");
+  assert.deepEqual(summarize(results), { pass: 1, warn: 1, fail: 1, skip: 0 });
+});
+
+test("the CLI parses its arguments and formats a report", () => {
+  assert.deepEqual(parseArgs(["--json", "--only", "tools,design", "../x"]), {
+    json: true,
+    only: ["tools", "design"],
+    skip: [],
+    folder: "../x",
+    help: false,
+  });
+  assert.throws(() => parseArgs(["--fix"]), /Unknown option --fix/);
+  assert.throws(() => parseArgs(["--only"]), /needs a comma-separated list/);
+  const text = formatReport([
+    { id: "tools", title: "Locked tools", status: "fail", message: "x.", hint: "Run it." },
+    { id: "design", title: "m3l-design copy", status: "skip", message: "none." },
+  ]);
+  assert.match(text, /^fail {2}Locked tools: x\.\n {6}Run it\.\nskip {2}m3l-design copy: none\./);
+  assert.match(text, /0 passed, 0 warned, 1 failed, 1 skipped\.$/);
+});
+
+test("the CLI exits 1 on a failed check and 2 on a bad argument", () => {
+  const root = repo({
+    "design/README.md": "",
+    "design/SHA256SUMS": `${"0".repeat(64)}  gone.md\n`,
+  });
+  const cli = join(import.meta.dirname, "..", "bin", "m3l-doctor.mjs");
+  try {
+    let status = 0;
+    let stdout = "";
+    try {
+      execFileSync(process.execPath, [cli, "--only", "design", "--json", root], { encoding: "utf8" });
+    } catch (error) {
+      status = error.status;
+      stdout = error.stdout;
+    }
+    assert.equal(status, 1);
+    assert.equal(JSON.parse(stdout).ok, false);
+
+    let bad = 0;
+    try {
+      execFileSync(process.execPath, [cli, "--bogus"], { encoding: "utf8", stdio: "pipe" });
+    } catch (error) {
+      bad = error.status;
+    }
+    assert.equal(bad, 2);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

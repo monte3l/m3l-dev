@@ -23,6 +23,7 @@ export default {
   navGroups: ["Start", "Project", "Security"],
   pages: [
     { src: "README.md", out: "index.html", group: "Start", label: "Overview" },
+    { src: "extension/README.md", out: "doctor.html", group: "Start", label: "Doctor" },
     { src: "GOVERNANCE.md", out: "GOVERNANCE.html", group: "Project", label: "Governance" },
     { src: "SECURITY.md", out: "SECURITY.html", group: "Security", label: "Security policy" },
   ],

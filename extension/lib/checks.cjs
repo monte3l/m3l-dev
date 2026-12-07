@@ -1,0 +1,423 @@
+// SPDX-FileCopyrightText: 2026 Enrico Lionello (enri3l), Giulia Montevecchi (giulmonte), monte3l
+// SPDX-License-Identifier: MIT
+
+/**
+ * The Doctor checks, shared by the VS Code extension (`extension.cjs`) and
+ * the CLI (`bin/m3l-doctor.mjs`), so the editor and CI give the same answer.
+ *
+ * Every check only reads. None installs, edits or fixes anything. A check gets
+ * a context and returns one result:
+ *
+ *   { id, title, status: "pass" | "warn" | "fail" | "skip", message,
+ *     file?, hint? }
+ *
+ * `file` is the repository file that states what was expected, relative to
+ * the root. The extension uses it to place the result in the Problems view.
+ *
+ * The context holds `root` (the repository folder), `run(cmd, args)` (runs a
+ * command, resolves `{ ok, stdout, stderr }`, never rejects) and
+ * `installedExtensions()` (resolves a list of lower-case extension ids, or
+ * null when it cannot tell). Tests pass fakes for the last two.
+ *
+ * This file is CommonJS with no dependencies, so the extension host can
+ * `require` it and the CLI can `import` it without a build step.
+ */
+"use strict";
+
+const { readFileSync, existsSync } = require("node:fs");
+const { createHash } = require("node:crypto");
+const { join } = require("node:path");
+const { execFile } = require("node:child_process");
+
+const STATUSES = ["pass", "warn", "fail", "skip"];
+
+/** Reads a file under root, or returns null when it is missing. */
+function readOptional(root, file) {
+  const path = join(root, file);
+  return existsSync(path) ? readFileSync(path, "utf8") : null;
+}
+
+/** Strips quotes around a TOML key or value. */
+function unquote(text) {
+  return text.trim().replace(/^["']|["']$/g, "");
+}
+
+/**
+ * The top-level keys and the `[tools]` table of `mise.toml`, as
+ * `{ minVersion, tools: { name: version } }`. Enough TOML for this file only.
+ */
+function parseMiseToml(text) {
+  const tools = {};
+  let minVersion = null;
+  let table = "";
+  for (const raw of text.split("\n")) {
+    const line = raw.replace(/\s+#.*$/, "").trim();
+    if (line === "" || line.startsWith("#")) continue;
+    if (line.startsWith("[")) {
+      table = line;
+      continue;
+    }
+    const eq = line.indexOf("=");
+    if (eq === -1) continue;
+    const key = unquote(line.slice(0, eq));
+    const value = unquote(line.slice(eq + 1));
+    if (table === "" && key === "min_version") minVersion = value;
+    if (table === "[tools]") tools[key] = value;
+  }
+  return { minVersion, tools };
+}
+
+/** The locked versions of `mise.lock`, as `{ name: [version, ...] }`. */
+function parseMiseLock(text) {
+  const locked = {};
+  let current = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const header = /^\[\[tools\.("?)([^\]"]+)\1\]\]$/.exec(line);
+    if (header) {
+      current = header[2];
+      locked[current] ??= [];
+      continue;
+    }
+    if (line.startsWith("[")) {
+      current = null;
+      continue;
+    }
+    const version = /^version\s*=\s*"([^"]+)"$/.exec(line);
+    if (version && current) locked[current].push(version[1]);
+  }
+  return locked;
+}
+
+/** Compares dotted numeric versions such as 2026.11.16: -1, 0 or 1. */
+function compareVersions(a, b) {
+  const pa = String(a).split(/[.-]/).map((n) => Number.parseInt(n, 10) || 0);
+  const pb = String(b).split(/[.-]/).map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+/**
+ * Parses JSON with comments and trailing commas, as VS Code writes
+ * `.vscode/*.json`. Strings are kept intact.
+ */
+function parseJsonc(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j + 1;
+    } else if (c === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i++;
+    } else if (c === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end === -1 ? text.length : end + 2;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
+}
+
+/** First line of a command's output, trimmed. */
+function firstLine(text) {
+  return String(text).trim().split("\n")[0] ?? "";
+}
+
+function result(check, status, message, extra = {}) {
+  return { id: check.id, title: check.title, status, message, ...extra };
+}
+
+/** Where the extension recommendations are read from, in order. */
+const RECOMMENDATION_FILES = [
+  ".vscode/extensions.json",
+  "editor/vscode/extensions.json",
+];
+
+/** The EditorConfig extension: VS Code does not read `.editorconfig` itself. */
+const EDITORCONFIG_EXTENSION = "editorconfig.editorconfig";
+
+const CHECKS = [
+  {
+    id: "mise",
+    title: "mise",
+    async run(ctx) {
+      const toml = readOptional(ctx.root, "mise.toml");
+      if (toml === null) {
+        return result(this, "skip", "No mise.toml in this repository.");
+      }
+      const { minVersion } = parseMiseToml(toml);
+      const out = await ctx.run("mise", ["--version"]);
+      if (!out.ok) {
+        return result(this, "fail", "mise is not installed or not on PATH.", {
+          file: "mise.toml",
+          hint: "Install mise: `brew install mise` on Apple Silicon, `sudo port install mise` on an Intel Mac.",
+        });
+      }
+      const live = firstLine(out.stdout).split(/\s+/)[0];
+      if (minVersion && compareVersions(live, minVersion) < 0) {
+        return result(
+          this,
+          "fail",
+          `mise ${live} is older than min_version ${minVersion}.`,
+          { file: "mise.toml", hint: "Upgrade mise with the installer you used." },
+        );
+      }
+      return result(this, "pass", `mise ${live}${minVersion ? `, at least ${minVersion}` : ""}.`);
+    },
+  },
+  {
+    id: "tools",
+    title: "Locked tools",
+    async run(ctx) {
+      const toml = readOptional(ctx.root, "mise.toml");
+      const lock = readOptional(ctx.root, "mise.lock");
+      if (toml === null) {
+        return result(this, "skip", "No mise.toml in this repository.");
+      }
+      if (lock === null) {
+        return result(this, "fail", "mise.toml has no mise.lock beside it.", {
+          file: "mise.toml",
+          hint: "Run `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` and commit the lock.",
+        });
+      }
+      const { tools } = parseMiseToml(toml);
+      const locked = parseMiseLock(lock);
+      const out = await ctx.run("mise", ["ls", "--current", "--json"]);
+      if (!out.ok) {
+        return result(this, "skip", "mise did not answer, so the tools were not compared.", {
+          file: "mise.lock",
+        });
+      }
+      let current;
+      try {
+        current = JSON.parse(out.stdout);
+      } catch {
+        return result(this, "skip", "mise ls --json printed something that is not JSON.", {
+          file: "mise.lock",
+        });
+      }
+      const problems = [];
+      const fine = [];
+      for (const [name, wanted] of Object.entries(tools)) {
+        if (!(locked[name] ?? []).includes(wanted)) {
+          problems.push(`${name} ${wanted} is not in mise.lock`);
+          continue;
+        }
+        const entries = Array.isArray(current[name]) ? current[name] : [];
+        const match = entries.find((e) => e.version === wanted);
+        if (match?.installed) {
+          fine.push(`${name} ${wanted}`);
+        } else if (entries.length > 0 && entries[0].version !== wanted) {
+          problems.push(`${name} is ${entries[0].version}, the lock says ${wanted}`);
+        } else {
+          problems.push(`${name} ${wanted} is not installed`);
+        }
+      }
+      if (problems.length > 0) {
+        return result(this, "fail", `${problems.join("; ")}.`, {
+          file: "mise.lock",
+          hint: "Run `mise install --locked` in this repository.",
+        });
+      }
+      return result(this, "pass", `${fine.join(", ")} match mise.lock.`);
+    },
+  },
+  {
+    id: "signing",
+    title: "Commit signing",
+    async run(ctx) {
+      const get = async (key) => {
+        const out = await ctx.run("git", ["-C", ctx.root, "config", "--get", key]);
+        return out.ok ? firstLine(out.stdout) : "";
+      };
+      const gitVersion = await ctx.run("git", ["--version"]);
+      if (!gitVersion.ok) {
+        return result(this, "fail", "git is not installed or not on PATH.");
+      }
+      const missing = [];
+      if ((await get("commit.gpgsign")) !== "true") missing.push("commit.gpgsign is not true");
+      const key = await get("user.signingkey");
+      if (key === "") missing.push("user.signingkey is not set");
+      const format = (await get("gpg.format")) || "openpgp";
+      if (missing.length > 0) {
+        return result(this, "fail", `Commits will not be signed: ${missing.join(", ")}.`, {
+          hint: "The main ruleset rejects unsigned commits. See GitHub's guide to signing commits, then set commit.gpgsign and user.signingkey.",
+        });
+      }
+      return result(this, "pass", `Commits are signed (gpg.format ${format}).`);
+    },
+  },
+  {
+    id: "extensions",
+    title: "Recommended extensions",
+    async run(ctx) {
+      const file = RECOMMENDATION_FILES.find((f) => existsSync(join(ctx.root, f)));
+      if (!file) {
+        return result(this, "skip", "No .vscode/extensions.json lists recommendations.");
+      }
+      let wanted;
+      try {
+        const data = parseJsonc(readFileSync(join(ctx.root, file), "utf8"));
+        wanted = (Array.isArray(data.recommendations) ? data.recommendations : []).map(
+          (id) => String(id).toLowerCase(),
+        );
+      } catch (error) {
+        return result(this, "fail", `${file} is not valid JSON: ${error.message}`, { file });
+      }
+      if (wanted.length === 0) {
+        return result(this, "skip", `${file} recommends no extension.`, { file });
+      }
+      const installed = await ctx.installedExtensions();
+      if (installed === null) {
+        return result(this, "skip", "Cannot list installed extensions: the `code` command is not on PATH.", {
+          file,
+        });
+      }
+      const have = new Set(installed.map((id) => id.toLowerCase()));
+      const absent = wanted.filter((id) => !have.has(id));
+      if (absent.length > 0) {
+        return result(this, "warn", `Not installed: ${absent.join(", ")}.`, {
+          file,
+          hint: "Install them from the Extensions view: Show Recommended Extensions.",
+        });
+      }
+      return result(this, "pass", `All ${wanted.length} recommended extensions are installed.`, { file });
+    },
+  },
+  {
+    id: "editorconfig",
+    title: "EditorConfig",
+    async run(ctx) {
+      const text = readOptional(ctx.root, ".editorconfig");
+      if (text === null) {
+        return result(this, "skip", "No .editorconfig in this repository.");
+      }
+      if (!/^\s*root\s*=\s*true\s*$/im.test(text)) {
+        return result(this, "warn", ".editorconfig does not say root = true, so files above it also apply.", {
+          file: ".editorconfig",
+        });
+      }
+      const installed = await ctx.installedExtensions();
+      if (installed === null) {
+        return result(this, "pass", ".editorconfig is present. Whether the editor reads it was not checked.", {
+          file: ".editorconfig",
+        });
+      }
+      if (!installed.map((id) => id.toLowerCase()).includes(EDITORCONFIG_EXTENSION)) {
+        return result(this, "warn", "VS Code ignores .editorconfig without the EditorConfig extension.", {
+          file: ".editorconfig",
+          hint: `Install ${EDITORCONFIG_EXTENSION}.`,
+        });
+      }
+      return result(this, "pass", ".editorconfig is present and the EditorConfig extension reads it.", {
+        file: ".editorconfig",
+      });
+    },
+  },
+  {
+    id: "design",
+    title: "m3l-design copy",
+    async run(ctx) {
+      const sums = readOptional(ctx.root, "design/SHA256SUMS");
+      if (sums === null) {
+        return result(this, "skip", "This repository does not vendor m3l-design.");
+      }
+      const marker = readOptional(ctx.root, "design/README.md") ?? "";
+      const version = /Version copied:\*\*\s*`([^`]+)`/.exec(marker)?.[1] ?? "an unknown version";
+      const changed = [];
+      let count = 0;
+      for (const line of sums.split("\n")) {
+        const m = /^([0-9a-f]{64})\s+\*?(.+)$/.exec(line.trim());
+        if (!m) continue;
+        count++;
+        const path = join(ctx.root, "design", m[2]);
+        if (!existsSync(path)) {
+          changed.push(`${m[2]} (missing)`);
+          continue;
+        }
+        const hash = createHash("sha256").update(readFileSync(path)).digest("hex");
+        if (hash !== m[1]) changed.push(m[2]);
+      }
+      if (changed.length > 0) {
+        const shown = changed.slice(0, 5).join(", ");
+        const more = changed.length > 5 ? ` and ${changed.length - 5} more` : "";
+        return result(this, "fail", `The m3l-design ${version} copy differs from design/SHA256SUMS: ${shown}${more}.`, {
+          file: "design/README.md",
+          hint: "Never edit design/ by hand. Re-sync it with bin/sync-design.sh from an m3l-design checkout.",
+        });
+      }
+      return result(this, "pass", `m3l-design ${version}, ${count} files match design/SHA256SUMS.`, {
+        file: "design/README.md",
+      });
+    },
+  },
+];
+
+/** Runs a command and resolves `{ ok, stdout, stderr }`; never rejects. */
+function runCommand(cmd, args, options = {}) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { timeout: 15000, encoding: "utf8", ...options }, (error, stdout, stderr) => {
+      resolve({ ok: !error, stdout: stdout ?? "", stderr: stderr ?? "" });
+    });
+  });
+}
+
+/**
+ * Runs the checks named in `only` (all by default) minus those in `skip`,
+ * in a fixed order, and resolves their results. A check that throws becomes
+ * a `fail` result instead of stopping the run.
+ */
+async function runChecks(ctx, { only = null, skip = [] } = {}) {
+  const known = new Set(CHECKS.map((c) => c.id));
+  for (const id of [...(only ?? []), ...skip]) {
+    if (!known.has(id)) throw new Error(`Unknown check "${id}". Known: ${[...known].join(", ")}.`);
+  }
+  let cached = null;
+  const full = {
+    run: runCommand,
+    installedExtensions: async () => null,
+    ...ctx,
+  };
+  // Two checks ask for the installed extensions; ask once.
+  const ask = full.installedExtensions;
+  full.installedExtensions = () => (cached ??= Promise.resolve(ask()));
+  const results = [];
+  for (const check of CHECKS) {
+    if (only && !only.includes(check.id)) continue;
+    if (skip.includes(check.id)) continue;
+    try {
+      results.push(await check.run.call(check, full));
+    } catch (error) {
+      results.push(result(check, "fail", `The check itself failed: ${error.message}`));
+    }
+  }
+  return results;
+}
+
+/** Counts results by status. */
+function summarize(results) {
+  const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  for (const r of results) counts[r.status]++;
+  return counts;
+}
+
+module.exports = {
+  CHECKS,
+  RECOMMENDATION_FILES,
+  compareVersions,
+  parseJsonc,
+  parseMiseLock,
+  parseMiseToml,
+  runChecks,
+  runCommand,
+  summarize,
+};
