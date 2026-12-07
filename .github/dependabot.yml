@@ -15,6 +15,12 @@ updates:
       default-days: 7
     labels:
       - dependencies
+    # Patch and minor updates arrive as one pull request per entry each week,
+    # which the dependabot-automerge workflow approves and merges. A major update
+    # stays a pull request of its own and waits for a person.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
 
   # The pinned wrangler of the docs deploy (tools/deploy): Dependabot reads a
   # lockfile here, never under the root .github/.
@@ -28,3 +34,6 @@ updates:
       default-days: 1
     labels:
       - dependencies
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
