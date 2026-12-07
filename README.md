@@ -13,8 +13,10 @@ machine. The extension's `m3l: Doctor` command reports where a machine differs.
 Docs at [dev.monte3l.com](https://dev.monte3l.com).
 
 > [!NOTE]
-> m3l-dev is an idea in progress. Nothing is published yet, and the sections
-> below describe what it is meant to do.
+> The mise baseline works today: the [Quickstart](#quickstart) sets it up. The
+> editor files and the `m3l: Doctor` extension are being built for the first
+> stable release, and an optional dev container comes after it. Where a section
+> below describes those parts, it says what they are meant to do.
 
 ## Who is this for
 

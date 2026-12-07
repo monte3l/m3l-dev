@@ -11,17 +11,16 @@ stay true until something changes are written here.
 
 ## Now
 
-The repository is being scaffolded from the organization blueprint. No feature work is under way.
-
-## Next 12 months
-
-The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on and it becomes an issue.
+The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a second machine (tracker: M3L-1). Work is under way on the two parts that complete the first stable release, 1.0.0:
 
 1. **Editor files and fonts.** `.vscode/` starters, an `m3l` extension pack, a shared VS Code profile with the m3l theme, and Atkinson Hyperlegible Mono installed by the baseline. (tracker: M3L-55)
 2. **The Doctor extension and its CLI.** The `m3l: Doctor` command in VS Code, sharing its checks with a CLI such as `groundwork doctor`, published to the Marketplace and Open VSX. (tracker: M3L-56)
-3. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
-Each item builds on the mise baseline in `mise.toml` and `mise.lock`, which held up on a second machine (tracker: M3L-1).
+## Next 12 months
+
+The project means to do this after 1.0.0. It is not committed yet, so it is a line here until someone takes it on.
+
+1. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
 ## Known limits
 
