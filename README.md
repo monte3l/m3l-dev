@@ -54,9 +54,10 @@ starters say: the live tools against `mise.lock`, git commit signing, the
 recommended extensions, `.editorconfig` and the m3l-design version. It shows
 the results in the status bar and the Problems view, and it only reports.
 
-The aim is for the extension and a CLI to run the same checks, so CI and the
-editor agree. How the checks reach both is not decided yet. See the open
-questions in [`docs/design.md`](docs/design.md).
+The extension and the CLI, `node bin/m3l-doctor.mjs`, run the same checks from
+one module, so CI and the editor agree. The `Doctor` lane of `verify` runs the
+CLI on this repository. See [the Doctor](extension/README.md) for each check and
+how to install the extension, which is not on the Marketplace or Open VSX yet.
 
 ## Requirements
 
@@ -83,6 +84,10 @@ node bin/check-harness.mjs
 
 # Checks that mise.toml is the only pin: exact versions, all locked, no second pin
 node bin/check-toolchain-pin.mjs
+
+# Tests the Doctor, then runs it on this repository
+node --test "tests/*.test.mjs"
+node bin/m3l-doctor.mjs
 ```
 
 After you change `mise.toml`, refresh the lock and commit both files:

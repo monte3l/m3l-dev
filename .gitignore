@@ -54,3 +54,6 @@ _site/
 # Scratch state written by opt-in harness-extras pack hooks (e.g. the
 # compaction-handoff artifact) -- harmless if the pack isn't installed.
 tmp/
+
+# Packaged VS Code extensions (see extension/README.md)
+*.vsix

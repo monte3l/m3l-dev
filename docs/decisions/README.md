@@ -12,3 +12,4 @@ says so, and the old one is marked superseded with a link forward.
 | Record | Status | Decision |
 | ------ | ------ | -------- |
 | [0001](0001-mise-is-the-only-tool-pin.md) | accepted | `mise.toml` and `mise.lock` are the only tool pin, and `.node-version` is deleted |
+| [0002](0002-doctor-checks-live-in-one-module.md) | proposed | The Doctor checks live in one dependency-free module that the extension and the CLI both load |

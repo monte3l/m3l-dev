@@ -7,7 +7,14 @@
       "include-component-in-tag": false,
       "draft": true,
       "force-tag-creation": true,
-      "exclude-paths": [".claude", ".github", "LICENSES", "docs"]
+      "exclude-paths": [".claude", ".github", "LICENSES", "docs"],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "extension/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
     }
   }
 }
