@@ -30,7 +30,7 @@ The plan changes if mise does not hold up on a real second machine. The discussi
 
 ## Unverified
 
-No claim is listed as unverified yet.
+- **mise holds up on a real second machine.** The plan above depends on it. On 2026-12-07 the baseline from [#16](https://github.com/monte3l/m3l-dev/pull/16) installed and ran on a clean Ubuntu 24.04 x86_64 machine with mise 2026.12.4 and no manual fixes. A macOS machine and the VS Code check are still open, so the claim stays here. (tracker: M3L-1)
 
 ## What this project will not do
 
