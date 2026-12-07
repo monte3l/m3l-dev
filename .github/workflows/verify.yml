@@ -5,9 +5,9 @@ name: Verify
 # name `verify` (the last job below) is what the org `main` ruleset requires,
 # so keep it.
 #
-# Lanes: `docs`, `harness`, `toolchain-pin`, `toolchain-linux` and
-# `toolchain-macos`, and `node-lts-1` and `node-lts-2` (the docs and harness
-# checks on Node's Maintenance lines: see "Node LTS
+# Lanes: `docs`, `harness`, `toolchain-pin`, `toolchain-linux`,
+# `toolchain-macos` and `doctor`, and `node-lts-1` and `node-lts-2` (the docs,
+# harness and Doctor test checks on Node's Maintenance lines: see "Node LTS
 # policy" in the org blueprint). Add a lane (format, lint, build,
 # test) as a job of its own, never a matrix, so a failure names its concern, and
 # add it to the `needs` list of `verify`, the only place lanes are enumerated.
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           version: 2026.11.16
           install_args: --locked
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           version: 2026.11.16
           install_args: --locked
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           version: 2026.11.16
           install_args: --locked
@@ -112,7 +112,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           version: 2026.11.16
           install_args: --locked
@@ -129,7 +129,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           version: 2026.11.16
           install_args: --locked
@@ -138,13 +138,34 @@ jobs:
           test "$(mise exec -- node --version)" = "v$(mise config get tools.node)"
           test "$(mise exec -- pnpm --version)" = "$(mise config get tools.pnpm)"
 
+  # The Doctor: its tests, then the CLI on this repository with the locked
+  # tools installed, so the checks the editor runs also gate CI. `signing`
+  # is skipped because a runner has no signing key; `extensions` skips itself
+  # because a runner has no `code` command.
+  doctor:
+    name: Doctor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
+      - run: node --test "tests/*.test.mjs"
+      - run: node bin/m3l-doctor.mjs --skip signing
+
   # The Maintenance lanes: separate jobs, never a matrix, and `lts/-K` rather
   # than a number because the `Toolchain pin` check above refuses a number after
   # `node-version:`. `lts/-1` is Node 24 and `lts/-2` is Node 22 (end of life
   # 2027-04-30; delete its lane and drop it from `needs` then). They run the
-  # two checks whose result depends on Node: the docs site and the harness
-  # grade. The alias is the newest release of each line, so these lanes do not
-  # test the oldest 22 (both checks pass from 22.0.0, checked by hand).
+  # checks whose result depends on Node: the docs site, the harness grade
+  # and the Doctor tests. The alias is the newest release of each line, so
+  # these lanes do not test the oldest 22 (the docs and harness checks pass
+  # from 22.0.0, checked by hand; the Doctor tests were not).
   node-lts-1:
     name: Verify (Node 24, previous LTS)
     runs-on: ubuntu-latest
@@ -158,6 +179,7 @@ jobs:
           node-version: lts/-1
       - run: node design/source/docs-kit/build.mjs --check
       - run: node bin/check-harness.mjs
+      - run: node --test "tests/*.test.mjs"
 
   node-lts-2:
     name: Verify (Node 22, Maintenance LTS)
@@ -172,6 +194,7 @@ jobs:
           node-version: lts/-2
       - run: node design/source/docs-kit/build.mjs --check
       - run: node bin/check-harness.mjs
+      - run: node --test "tests/*.test.mjs"
 
   # The single required check: one status to protect the branch with, whose
   # `needs` list is the only place lanes are enumerated.
@@ -185,6 +208,7 @@ jobs:
       - editor-files
       - toolchain-linux
       - toolchain-macos
+      - doctor
       - node-lts-1
       - node-lts-2
     if: always()

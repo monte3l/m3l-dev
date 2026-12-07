@@ -18,7 +18,7 @@ The repository is being scaffolded from the organization blueprint. No feature w
 The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on and it becomes an issue.
 
 1. **The m3l theme in the editor profile.** The `.vscode/` starters, the `m3l` extension pack, the shared profile and the font have shipped in [`editor/`](editor/README.md). The profile gains the m3l colour theme once m3l-themes publishes it. (tracker: M3L-179)
-2. **The Doctor extension and its CLI.** The `m3l: Doctor` command in VS Code, sharing its checks with a CLI such as `groundwork doctor`, published to the Marketplace and Open VSX. (tracker: M3L-56)
+2. **Publish the Doctor extension.** The `m3l: Doctor` command and its CLI are in `extension/` and `bin/m3l-doctor.mjs`. What is left is a release to the Marketplace and Open VSX, and checking the editor settings and profile as well as the extensions. (tracker: M3L-178)
 3. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
 Each item builds on the mise baseline in `mise.toml` and `mise.lock`, which held up on a second machine (tracker: M3L-1).

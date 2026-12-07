@@ -31,11 +31,10 @@ Tool versions were pinned in three places by hand, and the repository has no `.v
 
 Three parts fit together. mise pins the tools: `mise.toml` and a committed `mise.lock` hold exact versions and checksums, and CI installs them with `mise install --locked`. Editor starters in `editor/` (`.vscode/extensions.json` and `settings.json`), an `m3l` extension pack, a shared VS Code profile and the Atkinson Hyperlegible Mono font, installed by `mise run fonts`, set up the editor the same way for everyone. The profile gains the m3l theme once m3l-themes ships it. The `m3l: Doctor` command compares a machine as it is with what the lock and the starters say: the live tools against `mise.lock`, git commit signing, the recommended extensions, `.editorconfig` and the m3l-design version. It shows the results in the status bar and the Problems view and only reports.
 
-The aim is for the extension and a CLI to run the same checks, so CI and the editor agree. How the checks reach both is not decided, and is listed under open questions. The only decision record so far is [0001](decisions/0001-mise-is-the-only-tool-pin.md), on the tool pin.
+The extension and a CLI run the same checks, so CI and the editor agree. The checks live in one dependency-free module, `extension/lib/checks.cjs`, that both load ([decision 0002](decisions/0002-doctor-checks-live-in-one-module.md)). The tool pin is [decision 0001](decisions/0001-mise-is-the-only-tool-pin.md).
 
 ## Open questions
 
 - **One dev container per repository, or a shared image?** Not decided. Exact Linux parity and Codespaces prebuilds weigh against the upkeep of many copies.
-- **How do the Doctor checks reach both the extension and the CLI?** Not decided.
 - **Does a Brewfile cover GUI apps, or stay personal?** Not decided.
 - **Does Doctor ever get a fix mode?** Not verified as wanted. It reports only for now. If one is added, it would need a person's approval before any change.

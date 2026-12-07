@@ -6,7 +6,7 @@ Read @../docs/design.md before changing behaviour. Decisions are in `docs/decisi
 
 ## Commands
 
-There is no test runner or linter yet. mise pins the tools: `mise.toml` holds exact versions
+There is no linter yet. Tests use `node --test`. mise pins the tools: `mise.toml` holds exact versions
 and `mise.lock` their checksums, and nothing else pins a Node or pnpm version. These commands
 are the lanes of `.github/workflows/verify.yml`, and the `verify` check passes only when all of
 them do:
@@ -18,12 +18,22 @@ them do:
 | `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
 | `node bin/check-toolchain-pin.mjs` | Checks that `mise.toml` is the only pin: exact versions, all locked, no second pin file |
 | `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the extension pack and `editor/m3l.code-profile` agree (`--write` rebuilds the derived files) |
+| `node --test "tests/*.test.mjs"` | Tests the Doctor checks, the extension's presentation and the CLI |
+| `node bin/m3l-doctor.mjs --skip signing` | Runs the Doctor on this repository, as the `Doctor` lane does |
 
 After changing `mise.toml`, refresh the lock with
 `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` and commit both files.
 
 Add a command here when a check lands, and add it to `.github/workflows/verify.yml` as a lane
 of its own, listed in the `needs` of the `verify` job.
+
+## The Doctor
+
+The checks live once, in `extension/lib/checks.cjs` (see decision 0002). The VS Code
+extension (`extension/extension.cjs`) and the CLI (`bin/m3l-doctor.mjs`) only load them.
+Keep both files free of dependencies and of a build step, keep `vscode` out of `extension/lib/`,
+and keep every check read-only. A new check goes in `CHECKS`, in the table in
+`extension/README.md` and in `tests/doctor.test.mjs`.
 
 ## Conventions
 
