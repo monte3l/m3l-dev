@@ -24,7 +24,7 @@
  */
 "use strict";
 
-const { readFileSync, existsSync, statSync } = require("node:fs");
+const { readFileSync, existsSync } = require("node:fs");
 const { createHash } = require("node:crypto");
 const { join, relative, isAbsolute } = require("node:path");
 const { execFile } = require("node:child_process");
@@ -383,15 +383,17 @@ const CHECKS = [
           changed.push(`${m[2]} (outside design/)`);
           continue;
         }
-        if (!existsSync(path)) {
-          changed.push(`${m[2]} (missing)`);
+        // Read once and classify the error, instead of checking first and
+        // reading later: the file could change in between.
+        let bytes;
+        try {
+          bytes = readFileSync(path);
+        } catch (error) {
+          const why = { ENOENT: "missing", ENOTDIR: "missing", EISDIR: "not a file" }[error.code] ?? "unreadable";
+          changed.push(`${m[2]} (${why})`);
           continue;
         }
-        if (!statSync(path).isFile()) {
-          changed.push(`${m[2]} (not a file)`);
-          continue;
-        }
-        const hash = createHash("sha256").update(readFileSync(path)).digest("hex");
+        const hash = createHash("sha256").update(bytes).digest("hex");
         if (hash !== m[1]) changed.push(m[2]);
       }
       if (changed.length > 0) {
