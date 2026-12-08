@@ -21,6 +21,7 @@
   "extensionPack": [
     "EditorConfig.EditorConfig",
     "hverlin.mise-vscode",
-    "GitHub.vscode-github-actions"
+    "GitHub.vscode-github-actions",
+    "monte3l.m3l-themes"
   ]
 }

@@ -17,9 +17,8 @@ The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a sec
 
 The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on.
 
-1. **The m3l theme in the editor profile.** The starters, the `m3l` extension pack, the shared profile and the font are in [`editor/`](editor/README.md). The profile gains the m3l colour theme once m3l-themes publishes it. (tracker: M3L-179)
-2. **Publish the Doctor extension.** What is left is a release to the Marketplace and Open VSX, and checking the editor settings and profile as well as the extensions. (tracker: M3L-178)
-3. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
+1. **Publish the Doctor extension.** What is left is a release to the Marketplace and Open VSX, and checking the editor settings and profile as well as the extensions. (tracker: M3L-178)
+2. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
 ## Known limits
 
