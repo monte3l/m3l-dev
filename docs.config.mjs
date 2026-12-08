@@ -46,5 +46,6 @@ export default {
   // llms: { description: "One line on what the project is.", optionalGroups: ["Security"], full: true },
   // sitemap: true,
   // generators: ["scripts/site/example.mjs"], // pages that cannot come from Markdown
-  // parity: ["scripts/doc-parity.mjs"],       // docs-versus-code checks, see lib/parity.mjs
+  // Docs-versus-code checks, see design/source/docs-kit/lib/parity.mjs (tracker: M3L-229).
+  parity: ["bin/doc-parity.mjs"],
 };
