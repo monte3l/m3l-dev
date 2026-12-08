@@ -197,6 +197,36 @@ test("the design check verifies the vendored copy against SHA256SUMS", async () 
   }
 });
 
+// Found by the fast-check properties in tools/fuzz/properties.js. These
+// examples keep the fixes covered on every lane, without the library.
+test("inputs the fuzz tests found: JSONC strings, odd mise ls output, SHA256SUMS paths", async () => {
+  assert.deepEqual(parseJsonc('{ "a": ",}", "b": [",]", 1,], }'), { a: ",}", b: [",]", 1] });
+
+  const root = repo({
+    "mise.toml": MISE_TOML,
+    "mise.lock": MISE_LOCK,
+    "design/sub/file.txt": "x\n",
+    "design/SHA256SUMS": `${"0".repeat(64)}  sub\n${"0".repeat(64)}  ../mise.toml\n`,
+  });
+  try {
+    for (const listing of ["null", "[]", '{ "node": [null], "pnpm": "x" }']) {
+      const r = byId(
+        await runChecks(
+          { root, run: fakeRun({ ...HEALTHY, "mise ls --current --json": listing }) },
+          { only: ["tools"] },
+        ),
+      );
+      assert.doesNotMatch(r.tools.message, /check itself failed/, listing);
+    }
+    const d = byId(await runChecks({ root, run: fakeRun({}) }, { only: ["design"] }));
+    assert.equal(d.design.status, "fail");
+    assert.match(d.design.message, /sub \(not a file\)/);
+    assert.match(d.design.message, /\.\.\/mise\.toml \(outside design\/\)/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("nothing to read means skip, and an unknown check id throws", async () => {
   const root = repo({});
   try {

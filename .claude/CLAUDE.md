@@ -20,6 +20,7 @@ them do:
 | `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the extension pack and `editor/m3l.code-profile` agree (`--write` rebuilds the derived files) |
 | `node --test "tests/*.test.mjs"` | Tests the Doctor checks, the extension's presentation and the CLI |
 | `node bin/m3l-doctor.mjs --skip signing` | Runs the Doctor on this repository, as the `Doctor` lane does |
+| `npm ci --ignore-scripts --prefix tools/fuzz && node --test tools/fuzz/properties.js` | Fuzzes the Doctor's parsers and checks with fast-check, as the `Doctor fuzz` lane does |
 
 After changing `mise.toml`, refresh the lock with
 `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` and commit both files.
