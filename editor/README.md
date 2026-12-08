@@ -63,11 +63,13 @@ VSX yet, so the profile and `extensions.json` list each extension on its own.
 It is released with the Doctor extension, at the same version: release-please
 bumps both, and the `Editor files` lane fails when the two versions differ or
 the pack's `README.md` or `LICENSE` is missing. `README.md` is the pack's
-Marketplace page.
+Marketplace page. The release workflow packages it next to the Doctor,
+attaches the `.vsix` to each GitHub release and sends it to both stores once
+publishing is turned on.
 
-Until it is published, package it with `npx @vscode/vsce package` in that
-folder and install it with `code --install-extension` on the `.vsix` file.
-`vsce` 4.1.1 packages it with no warnings. Installing the `.vsix` has not been
+Until it is in the stores, download `m3l-<version>.vsix` from a release, or
+package it with `npx @vscode/vsce package` in that folder, and install it with
+`code --install-extension` on the file. Installing the `.vsix` has not been
 tried yet.
 
 ## The font
