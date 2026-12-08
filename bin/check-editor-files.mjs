@@ -7,7 +7,8 @@
  * - a starter is missing, is not valid JSON, or has the wrong shape;
  * - a recommendation is not a `publisher.name` extension id, or is listed twice;
  * - `.vscode/extensions.json` or `.vscode/settings.json` differs from its starter;
- * - the `m3l` extension pack does not list exactly the recommended extensions;
+ * - the `m3l` extension pack does not list exactly the recommended extensions,
+ *   is not at the Doctor's version, or lacks the README or LICENSE it ships;
  * - `editor/m3l.code-profile` is not the profile built from the starters.
  *
  * Run with `--write` to rebuild `editor/m3l.code-profile` and the `.vscode/`
@@ -21,7 +22,10 @@ import { parseJsonFlag, createReporter, repoRoot } from "./lib/report.mjs";
 
 const EXTENSIONS = "editor/vscode/extensions.json";
 const SETTINGS = "editor/vscode/settings.json";
-const PACK = "editor/extension-pack/package.json";
+const PACK_DIR = "editor/extension-pack";
+const PACK = `${PACK_DIR}/package.json`;
+const PACK_FILES = ["README.md", "LICENSE"];
+const DOCTOR = "extension/package.json";
 const PROFILE = "editor/m3l.code-profile";
 const PROFILE_NAME = "m3l";
 const COPIES = [
@@ -133,6 +137,18 @@ export function check(root, reporter, { write = false } = {}) {
     const engine = pack.value?.engines?.vscode;
     if (typeof engine !== "string" || engine === "" || engine === "*") {
       reporter.fail(`${PACK} needs an "engines.vscode" range other than "*"`);
+    }
+    // The pack is released with the Doctor, at the same version, and
+    // release-please bumps both (release-please-config.json).
+    const doctor = readJson(root, DOCTOR, reporter);
+    if (doctor && pack.value?.version !== doctor.value?.version) {
+      reporter.fail(`${PACK} version ${pack.value?.version} differs from ${DOCTOR} version ${doctor.value?.version}`);
+    }
+    // vsce packages these into the .vsix: the Marketplace page and the licence.
+    for (const file of PACK_FILES) {
+      if (!existsSync(join(root, PACK_DIR, file))) {
+        reporter.fail(`${PACK_DIR}/${file} is missing; the packaged pack needs it`);
+      }
     }
   }
 

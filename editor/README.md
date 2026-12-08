@@ -60,9 +60,15 @@ Extensions view. They fall back to their default theme until it is there.
 `extension-pack/package.json` is an extension pack manifest with the id
 `monte3l.m3l`. It is not published to the Visual Studio Marketplace or Open
 VSX yet, so the profile and `extensions.json` list each extension on its own.
-Until it is published, it can be packaged with `npx @vscode/vsce package` in
-that folder and installed with `code --install-extension` on the `.vsix` file.
-That route has not been tried yet.
+It is released with the Doctor extension, at the same version: release-please
+bumps both, and the `Editor files` lane fails when the two versions differ or
+the pack's `README.md` or `LICENSE` is missing. `README.md` is the pack's
+Marketplace page.
+
+Until it is published, package it with `npx @vscode/vsce package` in that
+folder and install it with `code --install-extension` on the `.vsix` file.
+`vsce` 4.1.1 packages it with no warnings. Installing the `.vsix` has not been
+tried yet.
 
 ## The font
 
