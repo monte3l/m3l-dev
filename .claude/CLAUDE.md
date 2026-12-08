@@ -6,7 +6,7 @@ Read @../docs/design.md before changing behaviour. Decisions are in `docs/decisi
 
 ## Commands
 
-There is no linter yet. Tests use `node --test`. mise pins the tools: `mise.toml` holds exact versions
+Biome lints the JavaScript (`biome.json`, pinned in `tools/lint/`). Tests use `node --test`, with a coverage floor. mise pins the tools: `mise.toml` holds exact versions
 and `mise.lock` their checksums, and nothing else pins a Node or pnpm version. These commands
 are the lanes of `.github/workflows/verify.yml`, and the `verify` check passes only when all of
 them do:
@@ -18,7 +18,8 @@ them do:
 | `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
 | `node bin/check-toolchain-pin.mjs` | Checks that `mise.toml` is the only pin: exact versions, all locked, no second pin file |
 | `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the extension pack and `editor/m3l.code-profile` agree (`--write` rebuilds the derived files) |
-| `node --test "tests/*.test.mjs"` | Tests the Doctor checks, the extension's presentation and the CLI |
+| `npm ci --ignore-scripts --prefix tools/lint && tools/lint/node_modules/.bin/biome lint --error-on-warnings .` | Lints the JavaScript; a warning fails like an error |
+| `node --test --experimental-test-coverage --test-coverage-include='bin/**' --test-coverage-include='extension/**' --test-coverage-lines=80 --test-coverage-branches=75 "tests/*.test.mjs"` | Tests the Doctor, the repository checks and the font installer, and fails below 80% of lines or 75% of branches |
 | `node bin/m3l-doctor.mjs --skip signing` | Runs the Doctor on this repository, as the `Doctor` lane does |
 
 After changing `mise.toml`, refresh the lock with

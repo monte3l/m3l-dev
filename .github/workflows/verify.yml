@@ -5,8 +5,8 @@ name: Verify
 # name `verify` (the last job below) is what the org `main` ruleset requires,
 # so keep it.
 #
-# Lanes: `docs`, `harness`, `toolchain-pin`, `toolchain-linux`,
-# `toolchain-macos` and `doctor`, and `node-lts-1` and `node-lts-2` (the docs,
+# Lanes: `docs`, `harness`, `toolchain-pin`, `editor-files`, `lint`,
+# `toolchain-linux`, `toolchain-macos` and `doctor`, and `node-lts-1` and `node-lts-2` (the docs,
 # harness and Doctor test checks on Node's Maintenance lines: see "Node LTS
 # policy" in the org blueprint). Add a lane (format, lint, build,
 # test) as a job of its own, never a matrix, so a failure names its concern, and
@@ -101,6 +101,27 @@ jobs:
       # extension pack and `editor/m3l.code-profile` must match them.
       - run: node bin/check-editor-files.mjs
 
+  # Biome as a linter only (biome.json): its formatter is off, and a warning
+  # fails the lane like an error. The version is pinned with an integrity hash
+  # in tools/lint/package-lock.json, and the install runs no package script.
+  # `.claude/hooks/` is left out: those files come from m3l-groundwork's
+  # templates and change there.
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
+      - run: npm ci --ignore-scripts --prefix tools/lint
+      - run: tools/lint/node_modules/.bin/biome lint --error-on-warnings .
+
   # The same locked install on a second operating system. These lanes are
   # supporting evidence for M3L-1 (mise holds up on a real second machine),
   # not a replacement for running it by hand on one.
@@ -155,7 +176,15 @@ jobs:
           version: 2026.11.16
           install_args: --locked
           cache: false
-      - run: node --test "tests/*.test.mjs"
+      # The tests, with a floor of 80% of lines and 75% of branches over bin/
+      # and extension/. The gate is Node's own, so it needs no dependency.
+      # Node counts only the files a test loads, so a new script needs a test
+      # that loads it. Raise a floor when coverage rises, never lower it to merge.
+      - run: >-
+          node --test --experimental-test-coverage
+          --test-coverage-include='bin/**' --test-coverage-include='extension/**'
+          --test-coverage-lines=80 --test-coverage-branches=75
+          "tests/*.test.mjs"
       - run: node bin/m3l-doctor.mjs --skip signing
 
   # The Maintenance lanes: separate jobs, never a matrix, and `lts/-K` rather
@@ -206,6 +235,7 @@ jobs:
       - harness
       - toolchain-pin
       - editor-files
+      - lint
       - toolchain-linux
       - toolchain-macos
       - doctor
