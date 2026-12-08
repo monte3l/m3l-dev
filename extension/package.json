@@ -24,6 +24,12 @@
     "workspace"
   ],
   "main": "./extension.cjs",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
   "activationEvents": [
     "workspaceContains:mise.toml",
     "workspaceContains:design/SHA256SUMS"
