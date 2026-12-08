@@ -55,6 +55,21 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
+  # The pinned Biome of the Lint lane (tools/lint).
+  - package-ecosystem: npm
+    directory: /tools/lint
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    cooldown:
+      default-days: 1
+    labels:
+      - dependencies
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
   # The pinned vsce and ovsx of the extension jobs in release.yml
   # (tools/publish-vscode). m3l-themes pins the same two tools: keep both
   # repositories on the same versions.

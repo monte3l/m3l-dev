@@ -13,6 +13,11 @@
           "type": "json",
           "path": "extension/package.json",
           "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "editor/extension-pack/package.json",
+          "jsonpath": "$.version"
         }
       ]
     }
