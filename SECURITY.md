@@ -37,7 +37,7 @@ Include the affected version, the steps to reproduce and the impact you think it
 - Gitleaks scans for committed secrets.
 - Dependency Review and CodeQL check for known-vulnerable dependencies and new code-scanning alerts.
 - Biome lints the JavaScript, and a warning fails the `Lint` lane.
-- The tests cover at least 80% of the lines and 75% of the branches of `bin/` and `extension/` that they load, or the `Doctor` lane fails.
+- The tests cover at least 80% of the lines and 75% of the branches of `bin/` and `extension/` that they load, or the `Doctor` lane fails, and fast-check properties fuzz the Doctor's parsers and checks in the `Doctor fuzz` lane.
 
 How these and the other controls fit together, and what is left over, is in the [security assurance case](docs/assurance-case.md).
 
@@ -54,7 +54,7 @@ The Doctor, the extension and the scripts in `bin/` take no package dependency: 
 | Kind | Selected by | Obtained from | Tracked by |
 | --- | --- | --- | --- |
 | A tool every machine installs (Node, pnpm) | An exact version in `mise.toml`, decided in a pull request ([decision 0001](docs/decisions/0001-mise-is-the-only-tool-pin.md)) | mise, checked against the per-platform checksums in `mise.lock`, with `mise install --locked` | The `Toolchain pin` lane, and a person who bumps the pin and refreshes the lock |
-| A tool only CI runs (wrangler, Biome) | Its own directory under `tools/`, with a `package.json` that says why it is there | The npm registry, through the committed `package-lock.json`, which pins an exact version and an integrity hash. CI installs it with `npm ci --ignore-scripts` | Dependabot, which proposes updates weekly after a cooldown, and Dependency Review, which fails a pull request that adds a vulnerable or disallowed one |
+| A tool only CI runs (wrangler, Biome, fast-check) | Its own directory under `tools/`, with a `package.json` that says why it is there | The npm registry, through the committed `package-lock.json`, which pins an exact version and an integrity hash. CI installs it with `npm ci --ignore-scripts` | Dependabot, which proposes updates weekly after a cooldown, and Dependency Review, which fails a pull request that adds a vulnerable or disallowed one |
 | A GitHub Action | An action the organization's Actions policy allows | GitHub, pinned to a full commit SHA | Dependabot's `github-actions` entry, after a 7-day cooldown |
 | The editor font | The font m3l-design names | The upstream repository at a pinned commit, checked against a SHA-256 in `bin/install-fonts.mjs` | A person, who bumps the commit and both checksums together |
 | The m3l-design copy | An m3l-design release | `sync-design.sh`, which verifies the release's attestations and `SHA256SUMS` | The docs kit's `--check` and the Doctor's `design` check |
