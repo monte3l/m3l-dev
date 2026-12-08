@@ -17,8 +17,9 @@ The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a sec
 
 The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on.
 
-1. **Publish the Doctor extension.** What is left is a release to the Marketplace and Open VSX, and checking the editor settings and profile as well as the extensions. (tracker: M3L-178)
-2. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
+1. **Publish the Doctor extension.** The release workflow packages it, attaches it to each release and can publish it to the Marketplace and Open VSX through Trusted Publishing. What is left is turning that publishing on. (tracker: M3L-178)
+2. **The Doctor checks editor settings and the profile.** Today it checks the recommended extensions. It would also report where the editor settings differ from the starters, and the profile if VS Code lets an extension read it. (tracker: M3L-227)
+3. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
 ## Known limits
 

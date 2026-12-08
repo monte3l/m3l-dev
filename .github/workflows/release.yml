@@ -84,10 +84,215 @@ jobs:
   # variable RELEASE_ASSETS is `true` (Settings, Secrets and variables, Actions,
   # Variables). Otherwise it is skipped, and `finalize` still publishes.
 
+  # The m3l Doctor VS Code extension in `extension/` (tracker: M3L-178). `vsix`
+  # packages it with no OIDC token in the job, `vsix-attach` attests it and
+  # attaches it to the draft, and `publish-vscode` sends that same file to the
+  # VS Code Marketplace and Open VSX after `finalize` has published the release.
+  # Every job works on every `*.vsix` in `vsix-assets/`, so another extension
+  # of this repository only adds a packaging step to `vsix`.
+  vsix:
+    name: Package the VS Code extension
+    needs: [prepare]
+    if: needs.prepare.outputs.releases_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # actions/checkout
+    steps:
+      # The commit the release PR merged as, which is also the one the draft's
+      # tag points at.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # Node comes from `mise.toml` and `mise.lock`, as in verify.yml. No
+      # cache: a restored cache is an input an attacker can poison, and this
+      # file publishes.
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
+      # Exact versions, verified against the lockfile's integrity hashes.
+      - run: npm ci --ignore-scripts --prefix tools/publish-vscode
+      - run: npm audit --package-lock-only --prefix tools/publish-vscode --audit-level=high
+      # release-please writes the version into extension/package.json in the
+      # release PR, so a mismatch means the PR and its release disagree. The
+      # extension has no dependencies and no build step (decision 0002).
+      - name: Package the Doctor extension
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          mkdir vsix-assets
+          vsix="$GITHUB_WORKSPACE/vsix-assets/m3l-doctor-${VERSION}.vsix"
+          (cd extension && "$GITHUB_WORKSPACE/tools/publish-vscode/node_modules/.bin/vsce" \
+            package --no-dependencies --out "$vsix")
+          packaged="$(unzip -p "$vsix" extension/package.json \
+            | node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(0, "utf8")).version)')"
+          if [ "$packaged" != "$VERSION" ]; then
+            echo "::error title=Extension version mismatch::the .vsix says ${packaged}, the release is ${VERSION}"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vsix-assets
+          path: vsix-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Attests each .vsix and attaches it to the draft before `finalize` publishes
+  # it: an immutable release takes no new asset. Runs no repository code. The
+  # attestation is made here, in this file, because `publish-vscode` checks
+  # that the signer workflow is `release.yml`.
+  vsix-attach:
+    name: Attest and attach the extension
+    needs: [prepare, vsix]
+    if: needs.prepare.outputs.releases_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # gh release upload to the draft
+      id-token: write # actions/attest-build-provenance
+      attestations: write # actions/attest-build-provenance
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vsix-assets
+          path: vsix-assets
+      # The attestation names this run's commit, so a tag anywhere else means
+      # the release and the build disagree, and nothing is attested.
+      - name: Check that the release tag points at the commit that was built
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag_name }}
+          BUILT_SHA: ${{ github.sha }}
+        run: |
+          # An annotated tag lists its peeled commit last; a lightweight tag has
+          # one line. Anonymous read: the repository is public.
+          tagged="$(git ls-remote "https://github.com/${REPOSITORY}.git" \
+            "refs/tags/${TAG}" "refs/tags/${TAG}^{}" | awk 'END { print $1 }')"
+          if [ -n "$tagged" ] && [ "$tagged" = "$BUILT_SHA" ]; then
+            echo "tag ${TAG} points at the built commit ${BUILT_SHA}"
+            exit 0
+          fi
+          echo "::error title=Release tag does not match the build::${TAG} points at '${tagged:-nothing}' but the .vsix was built from ${BUILT_SHA}."
+          exit 1
+      - name: Attest build provenance for the extension
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: vsix-assets/*.vsix
+      # One bundle covers every .vsix of this run. It is an asset because
+      # OpenSSF Scorecard's Signed-Releases check only reads release assets.
+      - name: Attach the extension to the draft and read it back
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag_name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          ATTEST_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          shopt -s nullglob
+          assets=(vsix-assets/*.vsix)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error title=No extension::vsix-assets holds no .vsix"
+            exit 1
+          fi
+          bundle="vsix-assets/vscode-extensions-${VERSION}.sigstore.json"
+          cp "$ATTEST_BUNDLE" "$bundle"
+          assets+=("$bundle")
+          gh release upload "$TAG" "${assets[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          mkdir uploaded
+          gh release download "$TAG" --pattern '*.vsix' --pattern 'vscode-extensions-*' \
+            --dir uploaded --repo "$GITHUB_REPOSITORY"
+          for asset in "${assets[@]}"; do
+            cmp -- "$asset" "uploaded/$(basename -- "$asset")"
+          done
+
+  # Sends every released .vsix to both registries through Trusted Publishing,
+  # with no stored token. Both registries check THIS file's name
+  # (`release.yml`): renaming or moving it breaks both trusted publishers.
+  #
+  # It runs only when the repository variable PUBLISH_VSCODE_EXTENSION is
+  # `true`, which a maintainer sets once each registry names this repository
+  # and workflow as a trusted publisher for the `monte3l` publisher (the
+  # Marketplace) and namespace (Open VSX). Until then the .vsix still ships as
+  # a release asset.
+  #
+  # It runs after `finalize`, so a registry only ever gets a version that has a
+  # published GitHub release, and it takes the asset from that release.
+  # `--skip-duplicate` makes a re-run safe when one registry took the version
+  # and the other failed.
+  publish-vscode:
+    name: Publish the extension
+    needs: [prepare, vsix-attach, finalize]
+    if: needs.prepare.outputs.releases_created == 'true' && vars.PUBLISH_VSCODE_EXTENSION == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The `release` environment is limited to `main`. A required reviewer on it
+    # pauses this job before anything reaches a registry. A trusted publisher
+    # that pins an environment must name `release`.
+    environment: release
+    permissions:
+      contents: read # actions/checkout, gh release download
+      attestations: read # gh attestation verify
+      id-token: write # vsce --oidc and ovsx --trusted-publishing
+    steps:
+      # Only the tool pins and the pinned publishing tools are read from the
+      # checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            mise.toml
+            mise.lock
+            tools/publish-vscode
+          sparse-checkout-cone-mode: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.11.16
+          install_args: --locked
+          cache: false
+      # Exact versions, verified against the lockfile's integrity hashes. This
+      # job holds the OIDC token, so no install script runs.
+      - run: npm ci --ignore-scripts --prefix tools/publish-vscode
+      - run: npm audit --package-lock-only --prefix tools/publish-vscode --audit-level=high
+      # The files the registries get are the published release assets, and
+      # each attestation must come from this workflow in this repository.
+      - name: Download the released extensions and verify their attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag_name }}
+        run: |
+          mkdir released
+          gh release download "$TAG" --pattern '*.vsix' --dir released --repo "$GITHUB_REPOSITORY"
+          shopt -s nullglob
+          files=(released/*.vsix)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error title=No extension::release ${TAG} has no .vsix asset"
+            exit 1
+          fi
+          for vsix in "${files[@]}"; do
+            gh attestation verify "$vsix" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml"
+          done
+      - name: Publish to the VS Code Marketplace
+        run: |
+          for vsix in released/*.vsix; do
+            tools/publish-vscode/node_modules/.bin/vsce publish --oidc \
+              --packagePath "$vsix" --skip-duplicate
+          done
+      - name: Publish to Open VSX
+        run: |
+          for vsix in released/*.vsix; do
+            tools/publish-vscode/node_modules/.bin/ovsx publish \
+              "$vsix" --trusted-publishing --skip-duplicate
+          done
+
   finalize:
     name: Finalize
     needs:
       - prepare
+      - vsix-attach
     # `!failure()` lets a skipped `assets` (its variable is not set) through,
     # which the implicit `success()` would not.
     if: ${{ !failure() && !cancelled() && needs.prepare.outputs.releases_created == 'true' }}

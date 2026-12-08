@@ -45,7 +45,18 @@ the files it reads changes, or when an extension is installed or removed.
 
 The extension is not published to the Visual Studio Marketplace or Open VSX
 yet. Its version follows the m3l-dev release, which release-please writes
-into `extension/package.json`. To install it from a clone of m3l-dev:
+into `extension/package.json`. Each m3l-dev release attaches it to the GitHub
+release as `m3l-doctor-<version>.vsix`, with a build provenance attestation
+you can check with
+`gh attestation verify m3l-doctor-<version>.vsix --repo monte3l/m3l-dev`.
+Install that file with `code --install-extension m3l-doctor-<version>.vsix`.
+
+The release workflow also publishes the same file to both stores through
+Trusted Publishing, with no stored token. That step is off until both stores
+accept `release.yml` of this repository as a trusted publisher, and the
+repository variable `PUBLISH_VSCODE_EXTENSION` is set to `true`.
+
+To build it yourself from a clone of m3l-dev:
 
 ```sh
 cd extension
