@@ -6,7 +6,7 @@ reads. Keep it short, and change it when a decision changes.
 
 ## Context
 
-Tool versions were pinned in three places by hand, and the repository has no `.vscode/` or `.devcontainer/` to say how an editor should be set up. A second member's machine is where drift between machines starts to cost time. `.node-version` pinned only the major version of Node, so it could not stop it. `mise.toml` and `mise.lock` now replace it as the only pin (see [decision 0001](decisions/0001-mise-is-the-only-tool-pin.md)), and the editor files are still to come.
+Tool versions were pinned in three places by hand, and the repository had no `.vscode/` or `.devcontainer/` to say how an editor should be set up. A second member's machine is where drift between machines starts to cost time. `.node-version` pinned only the major version of Node, so it could not stop it. `mise.toml` and `mise.lock` now replace it as the only pin (see [decision 0001](decisions/0001-mise-is-the-only-tool-pin.md)), and the editor files are still to come.
 
 ## Goals
 
@@ -33,8 +33,9 @@ Three parts fit together. mise pins the tools: `mise.toml` and a committed `mise
 
 The extension and a CLI run the same checks, so CI and the editor agree. The checks live in one dependency-free module, `extension/lib/checks.cjs`, that both load ([decision 0002](decisions/0002-doctor-checks-live-in-one-module.md)). The tool pin is [decision 0001](decisions/0001-mise-is-the-only-tool-pin.md).
 
+An optional dev container in `.devcontainer/` adds only the mise feature, so a container gets the same Node and pnpm from `mise.lock` as any other machine. It is one per repository ([decision 0003](decisions/0003-dev-container-per-repository.md)).
+
 ## Open questions
 
-- **One dev container per repository, or a shared image?** Not decided. Exact Linux parity and Codespaces prebuilds weigh against the upkeep of many copies.
 - **Does a Brewfile cover GUI apps, or stay personal?** Not decided.
 - **Does Doctor ever get a fix mode?** Not verified as wanted. It reports only for now. If one is added, it would need a person's approval before any change.

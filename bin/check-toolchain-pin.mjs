@@ -9,17 +9,28 @@
  * - a second pin file exists (`.node-version`, `.nvmrc`, `.tool-versions`);
  * - a workflow sets a Node version by `node-version-file:` or by a number.
  *   The `lts/-K` aliases stay allowed: the Maintenance lanes in `verify.yml`
- *   test other Node lines on purpose, and they are not the pin.
+ *   test other Node lines on purpose, and they are not the pin;
+ * - the optional dev container (`.devcontainer/devcontainer.json`) adds a Node
+ *   or pnpm feature or option, or leaves a feature out of
+ *   `.devcontainer/devcontainer-lock.json`. Its tools come from mise
+ *   (docs/decisions/0003-dev-container-per-repository.md).
  */
 import process from "node:process";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import { parseJsonFlag, createReporter, repoRoot } from "./lib/report.mjs";
 
 const EXACT_VERSION = /^\d+(\.\d+){1,3}([-+][0-9A-Za-z.-]+)?$/;
 const SECOND_PINS = [".node-version", ".nvmrc", ".tool-versions"];
 const NODE_VERSION_FILE = /node-version-file:/;
 const NODE_VERSION_NUMBER = /node-version:\s*['"]?\d/;
+// A dev container feature whose id is node or pnpm, or an option that names
+// one, is a second pin. The id is the last path segment before `:` or `@`.
+const TOOL_FEATURE = /\/(node|nodejs|pnpm)(?=[:@]|$)/i;
+const TOOL_OPTION = /^(node|nodejs|pnpm)(-?version)?$/i;
+
+const { parseJsonc } = createRequire(import.meta.url)("../extension/lib/checks.cjs");
 
 /** Strips a trailing comment and the quotes around a TOML key or value. */
 function unquote(text) {
@@ -130,6 +141,65 @@ export function check(root, reporter) {
       } else {
         reporter.ok(`.github/workflows/${entry} sets no Node version of its own`);
       }
+    }
+  }
+
+  checkDevContainer(root, reporter);
+}
+
+/**
+ * Checks the optional dev container, if there is one: it must pin no Node or
+ * pnpm of its own, and every feature must be locked in devcontainer-lock.json.
+ */
+export function checkDevContainer(root, reporter) {
+  const dir = join(root, ".devcontainer");
+  const configPath = join(dir, "devcontainer.json");
+  if (!existsSync(configPath)) return;
+
+  let config;
+  try {
+    config = parseJsonc(readFileSync(configPath, "utf8"));
+  } catch (error) {
+    reporter.fail(`.devcontainer/devcontainer.json does not parse: ${error.message}`);
+    return;
+  }
+  const features = Object.entries(config?.features ?? {});
+
+  let pinsTools = false;
+  for (const [id, options] of features) {
+    if (TOOL_FEATURE.test(id)) {
+      reporter.fail(`.devcontainer/devcontainer.json adds ${id}, a second pin; mise installs Node and pnpm`);
+      pinsTools = true;
+      continue;
+    }
+    for (const key of Object.keys(options ?? {})) {
+      if (TOOL_OPTION.test(key)) {
+        reporter.fail(`.devcontainer/devcontainer.json sets ${key} on ${id}, a second pin; mise installs Node and pnpm`);
+        pinsTools = true;
+      }
+    }
+  }
+  if (!pinsTools) reporter.ok(".devcontainer/devcontainer.json pins no Node or pnpm of its own");
+
+  if (features.length === 0) return;
+  const lockPath = join(dir, "devcontainer-lock.json");
+  if (!existsSync(lockPath)) {
+    reporter.fail(".devcontainer/devcontainer-lock.json is missing; build the container once to write it");
+    return;
+  }
+  let lock;
+  try {
+    lock = JSON.parse(readFileSync(lockPath, "utf8"));
+  } catch (error) {
+    reporter.fail(`.devcontainer/devcontainer-lock.json does not parse: ${error.message}`);
+    return;
+  }
+  for (const [id] of features) {
+    const entry = lock?.features?.[id];
+    if (!entry?.resolved?.includes("@sha256:") || !entry?.integrity?.startsWith("sha256:")) {
+      reporter.fail(`.devcontainer/devcontainer-lock.json has no digest for ${id}`);
+    } else {
+      reporter.ok(`${id} is locked at ${entry.version ?? "a digest"}`);
     }
   }
 }

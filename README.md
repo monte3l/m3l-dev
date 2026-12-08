@@ -16,8 +16,9 @@ Docs at [dev.monte3l.com](https://dev.monte3l.com).
 > The mise baseline and the `m3l: Doctor` checks work today: the
 > [Quickstart](#quickstart) sets up the baseline, and [the Doctor](extension/README.md)
 > says how to run the checks. The editor files are being built for the first
-> stable release. The extension is not on the Marketplace or Open VSX yet, and
-> an optional dev container comes later. Where a section below describes those
+> stable release. The extension is not on the Marketplace or Open VSX yet. The
+> optional dev container in `.devcontainer/` installs the same locked tools: run
+> **Dev Containers: Reopen in Container**. Where a section below describes those
 > parts, it says what they are meant to do.
 
 ## Who is this for
