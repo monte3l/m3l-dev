@@ -34,6 +34,9 @@ updates:
       default-days: 7
     labels:
       - dependencies
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
 
   # The dev container's base image, pinned by digest in .devcontainer/Dockerfile.
   - package-ecosystem: docker
@@ -46,6 +49,9 @@ updates:
       default-days: 7
     labels:
       - dependencies
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
 
   # The pinned wrangler of the docs deploy (tools/deploy): Dependabot reads a
   # lockfile here, never under the root .github/.
