@@ -93,8 +93,14 @@ node bin/check-toolchain-pin.mjs
 # Checks that the editor starters, .vscode/, the extension pack and the profile agree
 node bin/check-editor-files.mjs
 
-# Tests the Doctor, then runs it on this repository
-node --test "tests/*.test.mjs"
+# Lints the JavaScript with the Biome version tools/lint pins
+npm ci --ignore-scripts --prefix tools/lint
+tools/lint/node_modules/.bin/biome lint --error-on-warnings .
+
+# Tests the Doctor and the repository checks, with a coverage floor, then runs the Doctor here
+node --test --experimental-test-coverage --test-coverage-include='bin/**' \
+  --test-coverage-include='extension/**' --test-coverage-lines=80 \
+  --test-coverage-branches=75 "tests/*.test.mjs"
 node bin/m3l-doctor.mjs
 ```
 
@@ -112,6 +118,7 @@ See [`CONTRIBUTING.md`](https://github.com/monte3l/.github/blob/main/CONTRIBUTIN
 - [`SECURITY.md`](SECURITY.md) -- reporting a vulnerability.
 - [`ROADMAP.md`](ROADMAP.md) -- what is next, what is not done and what the project will not do.
 - [`docs/design.md`](docs/design.md) -- why m3l-dev exists, its goals, its approach and its open questions.
+- [`docs/assurance-case.md`](docs/assurance-case.md) -- the security assurance case and threat model.
 - [`docs/decisions/`](docs/decisions/README.md) -- the decision records.
 
 ## License

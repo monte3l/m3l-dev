@@ -1,0 +1,29 @@
+{
+  "$schema": "./tools/lint/node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "bin/**/*.mjs",
+      "extension/**/*.cjs",
+      "tests/**/*.mjs",
+      "tools/ci/*.mjs",
+      "tools/fuzz/*.js",
+      "docs.config.mjs"
+    ]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": { "useTemplate": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["bin/lib/harness-rules.mjs"],
+      "linter": { "rules": { "complexity": { "useLiteralKeys": "off" } } }
+    }
+  ]
+}

@@ -27,6 +27,7 @@ export default {
     { src: "extension/README.md", out: "doctor.html", group: "Start", label: "Doctor" },
     { src: "GOVERNANCE.md", out: "GOVERNANCE.html", group: "Project", label: "Governance" },
     { src: "SECURITY.md", out: "SECURITY.html", group: "Security", label: "Security policy" },
+    { src: "docs/assurance-case.md", out: "assurance-case.html", group: "Security", label: "Assurance case" },
   ],
   exclude: [
     ...changelogExclude,
