@@ -38,6 +38,23 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
+  # tools/fuzz/ pins the exact fast-check version the Doctor fuzz lane runs
+  # the property-based tests with, through a committed lockfile. Test-only,
+  # never shipped in the extension.
+  - package-ecosystem: npm
+    directory: /tools/fuzz
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    cooldown:
+      default-days: 1
+    labels:
+      - dependencies
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
   # The pinned Biome of the Lint lane (tools/lint).
   - package-ecosystem: npm
     directory: /tools/lint

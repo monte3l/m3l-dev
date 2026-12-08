@@ -26,7 +26,7 @@
 
 const { readFileSync, existsSync } = require("node:fs");
 const { createHash } = require("node:crypto");
-const { join } = require("node:path");
+const { join, relative, isAbsolute } = require("node:path");
 const { execFile } = require("node:child_process");
 
 const STATUSES = ["pass", "warn", "fail", "skip"];
@@ -100,31 +100,61 @@ function compareVersions(a, b) {
   return 0;
 }
 
+/** The index just past the string literal that starts at `i`. */
+function stringEnd(text, i) {
+  let j = i + 1;
+  while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+  return j + 1;
+}
+
 /**
  * Parses JSON with comments and trailing commas, as VS Code writes
- * `.vscode/*.json`. Strings are kept intact.
+ * `.vscode/*.json`. Strings are kept intact: a `//` or `,]` inside one is
+ * text, not syntax.
  */
 function parseJsonc(text) {
-  let out = "";
+  let bare = "";
   let i = 0;
   while (i < text.length) {
     const c = text[i];
     if (c === '"') {
-      let j = i + 1;
-      while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
-      out += text.slice(i, j + 1);
-      i = j + 1;
+      const end = stringEnd(text, i);
+      bare += text.slice(i, end);
+      i = end;
     } else if (c === "/" && text[i + 1] === "/") {
       while (i < text.length && text[i] !== "\n") i++;
     } else if (c === "/" && text[i + 1] === "*") {
       const end = text.indexOf("*/", i + 2);
       i = end === -1 ? text.length : end + 2;
     } else {
-      out += c;
+      bare += c;
       i++;
     }
   }
-  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
+  // With the comments gone, drop a comma whose next token closes an array or
+  // an object. Strings are skipped, so a `,]` inside one stays.
+  let out = "";
+  i = 0;
+  while (i < bare.length) {
+    const c = bare[i];
+    if (c === '"') {
+      const end = stringEnd(bare, i);
+      out += bare.slice(i, end);
+      i = end;
+      continue;
+    }
+    if (c === ",") {
+      let j = i + 1;
+      while (j < bare.length && /\s/.test(bare[j])) j++;
+      if (bare[j] === "}" || bare[j] === "]") {
+        i++;
+        continue;
+      }
+    }
+    out += c;
+    i++;
+  }
+  return JSON.parse(out);
 }
 
 /** First line of a command's output, trimmed. */
@@ -205,6 +235,11 @@ const CHECKS = [
           file: "mise.lock",
         });
       }
+      if (current === null || typeof current !== "object" || Array.isArray(current)) {
+        return result(this, "skip", "mise ls --json did not print an object of tools.", {
+          file: "mise.lock",
+        });
+      }
       const problems = [];
       const fine = [];
       for (const [name, wanted] of Object.entries(tools)) {
@@ -212,7 +247,9 @@ const CHECKS = [
           problems.push(`${name} ${wanted} is not in mise.lock`);
           continue;
         }
-        const entries = Array.isArray(current[name]) ? current[name] : [];
+        const entries = (Array.isArray(current[name]) ? current[name] : []).filter(
+          (e) => e !== null && typeof e === "object",
+        );
         const match = entries.find((e) => e.version === wanted);
         if (match?.installed) {
           fine.push(`${name} ${wanted}`);
@@ -340,11 +377,23 @@ const CHECKS = [
         if (!m) continue;
         count++;
         const path = join(ctx.root, "design", m[2]);
-        if (!existsSync(path)) {
-          changed.push(`${m[2]} (missing)`);
+        // SHA256SUMS is repository text: never follow it out of design/.
+        const inside = relative(join(ctx.root, "design"), path);
+        if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
+          changed.push(`${m[2]} (outside design/)`);
           continue;
         }
-        const hash = createHash("sha256").update(readFileSync(path)).digest("hex");
+        // Read once and classify the error, instead of checking first and
+        // reading later: the file could change in between.
+        let bytes;
+        try {
+          bytes = readFileSync(path);
+        } catch (error) {
+          const why = { ENOENT: "missing", ENOTDIR: "missing", EISDIR: "not a file" }[error.code] ?? "unreadable";
+          changed.push(`${m[2]} (${why})`);
+          continue;
+        }
+        const hash = createHash("sha256").update(bytes).digest("hex");
         if (hash !== m[1]) changed.push(m[2]);
       }
       if (changed.length > 0) {

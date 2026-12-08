@@ -21,6 +21,7 @@ them do:
 | `npm ci --ignore-scripts --prefix tools/lint && tools/lint/node_modules/.bin/biome lint --error-on-warnings .` | Lints the JavaScript; a warning fails like an error |
 | `node --test --experimental-test-coverage --test-coverage-include='bin/**' --test-coverage-include='extension/**' --test-coverage-lines=80 --test-coverage-branches=75 "tests/*.test.mjs"` | Tests the Doctor, the repository checks and the font installer, and fails below 80% of lines or 75% of branches |
 | `node bin/m3l-doctor.mjs --skip signing` | Runs the Doctor on this repository, as the `Doctor` lane does |
+| `npm ci --ignore-scripts --prefix tools/fuzz && node --test tools/fuzz/properties.js` | Fuzzes the Doctor's parsers and checks with fast-check, as the `Doctor fuzz` lane does |
 
 After changing `mise.toml`, refresh the lock with
 `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` and commit both files.
