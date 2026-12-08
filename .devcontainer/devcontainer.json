@@ -1,0 +1,20 @@
+// Optional. A Linux container with the same tools as every other machine:
+// mise from the feature below, then Node and pnpm from mise.toml and mise.lock.
+// It pins no tool of its own (see docs/decisions/0003-dev-container-per-repository.md).
+// devcontainer-lock.json records the feature's digest; Dependabot updates both.
+{
+  "name": "m3l-dev",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    // The mise version matches min_version in mise.toml and the workflows.
+    "ghcr.io/devcontainers-extra/features/mise:1": {
+      "version": "2026.11.16"
+    }
+  },
+  "remoteEnv": {
+    "PATH": "/home/vscode/.local/share/mise/shims:${containerEnv:PATH}"
+  },
+  "postCreateCommand": "mise trust --yes && mise install --locked"
+}
