@@ -2,6 +2,9 @@
   "editor.fontFamily": "'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
   "editor.fontLigatures": false,
   "terminal.integrated.fontFamily": "'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  "workbench.colorTheme": "M3L Dark",
+  "workbench.preferredDarkColorTheme": "M3L Dark",
+  "workbench.preferredLightColorTheme": "M3L Light",
   "editor.renderWhitespace": "trailing",
   "files.eol": "\n",
   "extensions.ignoreRecommendations": false
