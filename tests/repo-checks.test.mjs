@@ -129,6 +129,9 @@ function editorRepo(overrides = {}) {
     ".vscode/extensions.json": EXTENSIONS,
     ".vscode/settings.json": SETTINGS,
     "editor/m3l.code-profile": editor.buildProfile(SETTINGS, JSON.parse(EXTENSIONS).recommendations),
+    "editor/extension-pack/README.md": "# m3l\n",
+    "editor/extension-pack/LICENSE": "MIT\n",
+    "extension/package.json": JSON.stringify({ name: "m3l-doctor", version: "0.0.0" }),
     ...overrides,
   };
   for (const [path, text] of Object.entries(files)) if (text === null) delete files[path];
@@ -172,6 +175,9 @@ test("editor files: unusable starters fail with the file named", () => {
     [{ "editor/vscode/settings.json": "[]" }, /settings\.json is not a JSON object/],
     [{ "editor/extension-pack/package.json": '{"name":"m3l"}' }, /has no "extensionPack" list/],
     [{ "editor/m3l.code-profile": null }, /m3l\.code-profile is missing/],
+    [{ "extension/package.json": JSON.stringify({ version: "1.0.0" }) }, /version 0\.0\.0 differs from extension\/package\.json version 1\.0\.0/],
+    [{ "editor/extension-pack/LICENSE": null }, /extension-pack\/LICENSE is missing; the packaged pack needs it/],
+    [{ "editor/extension-pack/README.md": null }, /extension-pack\/README\.md is missing/],
   ];
   for (const [overrides, expected] of cases) {
     const reporter = collector();
