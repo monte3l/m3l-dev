@@ -132,6 +132,23 @@ jobs:
             echo "::error title=Extension version mismatch::the .vsix says ${packaged}, the release is ${VERSION}"
             exit 1
           fi
+      # The `monte3l.m3l` extension pack in `editor/extension-pack/` (tracker:
+      # M3L-180): a manifest, a README and a licence, at the Doctor's version
+      # (release-please bumps both). `files` in its package.json limits the
+      # .vsix to those.
+      - name: Package the m3l extension pack
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          vsix="$GITHUB_WORKSPACE/vsix-assets/m3l-${VERSION}.vsix"
+          (cd editor/extension-pack && "$GITHUB_WORKSPACE/tools/publish-vscode/node_modules/.bin/vsce" \
+            package --no-dependencies --out "$vsix")
+          packaged="$(unzip -p "$vsix" extension/package.json \
+            | node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(0, "utf8")).version)')"
+          if [ "$packaged" != "$VERSION" ]; then
+            echo "::error title=Extension pack version mismatch::the .vsix says ${packaged}, the release is ${VERSION}"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vsix-assets

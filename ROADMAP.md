@@ -23,7 +23,7 @@ The project means to do these, in this order. None is committed yet, so each is 
 
 ## Known limits
 
-- **The `m3l` extension pack is not published.** It is a manifest in `editor/extension-pack/` until it reaches the Visual Studio Marketplace and Open VSX, so the starters and the profile list each extension on their own. (tracker: M3L-180)
+- **The `m3l` extension pack is not published.** The release workflow packages it and attaches it to each release, and publishes it with the Doctor once publishing is turned on. Until it is in the Visual Studio Marketplace and Open VSX, the starters and the profile list each extension on their own. (tracker: M3L-180)
 - **`mise run fonts` does not support Windows.** Per-user fonts there also need a registry entry. Install Atkinson Hyperlegible Mono by hand on Windows.
 
 ## Unverified
