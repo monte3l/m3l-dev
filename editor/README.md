@@ -8,7 +8,7 @@ as its own `.vscode/`.
 | File | What it is |
 | --- | --- |
 | `vscode/extensions.json` | The recommended extensions. VS Code offers to install them when a folder opens. |
-| `vscode/settings.json` | The shared workspace settings: the font, no ligatures, trailing whitespace shown, LF line ends. |
+| `vscode/settings.json` | The shared workspace settings: the font, the colour theme, no ligatures, trailing whitespace shown, LF line ends. |
 | `m3l.code-profile` | A VS Code profile built from the two files above, for setting up a whole editor rather than one folder. |
 | `extension-pack/` | The `monte3l.m3l` extension pack, which installs the recommended extensions in one step. |
 
@@ -23,6 +23,7 @@ fails when they drift apart.
 | `EditorConfig.EditorConfig` | Applies `.editorconfig`, which every monte3l repository carries. |
 | `hverlin.mise-vscode` | Uses the tools that `mise.toml` and `mise.lock` pin, so the editor runs the same Node as CI. |
 | `GitHub.vscode-github-actions` | Checks the workflow files under `.github/workflows/`. |
+| `monte3l.m3l-themes` | The M3L Light and M3L Dark colour themes from m3l-themes. See [The colour theme](#the-colour-theme). |
 
 ## Set up a repository
 
@@ -41,9 +42,18 @@ fails when they drift apart.
 3. Open a folder with that profile, or start VS Code with
    `code --profile m3l`.
 
-> [!NOTE]
-> The profile carries no colour theme yet. The m3l theme is still being made
-> in m3l-themes, and it is added to the profile once it ships.
+## The colour theme
+
+The settings set `workbench.colorTheme` to M3L Dark, the theme that
+`monte3l.m3l-themes` contributes. They also name M3L Dark and M3L Light as the
+preferred dark and light themes, so turning on **Window: Auto Detect Color
+Scheme** follows the system appearance with the m3l pair. A repository whose
+`.vscode/settings.json` sets another theme overrides the profile in that
+folder.
+
+The extension is on the Visual Studio Marketplace. It is not on Open VSX yet,
+so VSCodium and other editors that use Open VSX cannot install it from the
+Extensions view. They fall back to their default theme until it is there.
 
 ## The extension pack
 
