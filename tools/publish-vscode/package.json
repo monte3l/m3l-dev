@@ -1,0 +1,13 @@
+{
+  "name": "dev-publish-vscode-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pins the exact vsce and ovsx versions the release workflow's extension jobs install, so the pin is verified by a committed lockfile's integrity hash rather than a bare version string in YAML. Kept on the same versions as m3l-themes.",
+  "dependencies": {
+    "@vscode/vsce": "4.1.1",
+    "ovsx": "1.4.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.11"
+  }
+}

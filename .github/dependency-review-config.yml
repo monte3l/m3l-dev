@@ -7,6 +7,16 @@
 # installed (--ignore-scripts) in a CI job that uploads static HTML to
 # Cloudflare, never shipped to anyone. Add another exemption only for a tool the
 # project runs but never ships, after checking that it can accept the terms.
+#
+# @vscode/vsce packages the Doctor extension in release.yml and publishes it.
+# It always installs @vscode/vsce-sign and its platform builds, which are under
+# the Microsoft Software License Terms. typed-rest-client and xmlbuilder are
+# MIT and come in through vsce too: the scan adds a licence from an extra file
+# match. ovsx publishes the same .vsix to Open VSX and is EPL-2.0, a file-level
+# copyleft licence. Both are pinned in tools/publish-vscode, installed with
+# --ignore-scripts, only run in CI, and nothing here modifies or ships them.
+# m3l-themes carries the same exemptions for the same tools (tracker: M3L-178).
+# Delete them if the project stops publishing the extension.
 allow-dependencies-licenses:
   - pkg:npm/%40img/sharp-libvips-darwin-arm64
   - pkg:npm/%40img/sharp-libvips-darwin-x64
@@ -22,3 +32,16 @@ allow-dependencies-licenses:
   - pkg:npm/%40img/sharp-win32-arm64
   - pkg:npm/%40img/sharp-win32-ia32
   - pkg:npm/%40img/sharp-win32-x64
+  - pkg:npm/%40vscode/vsce-sign
+  - pkg:npm/%40vscode/vsce-sign-alpine-arm64
+  - pkg:npm/%40vscode/vsce-sign-alpine-x64
+  - pkg:npm/%40vscode/vsce-sign-darwin-arm64
+  - pkg:npm/%40vscode/vsce-sign-darwin-x64
+  - pkg:npm/%40vscode/vsce-sign-linux-arm
+  - pkg:npm/%40vscode/vsce-sign-linux-arm64
+  - pkg:npm/%40vscode/vsce-sign-linux-x64
+  - pkg:npm/%40vscode/vsce-sign-win32-arm64
+  - pkg:npm/%40vscode/vsce-sign-win32-x64
+  - pkg:npm/typed-rest-client
+  - pkg:npm/xmlbuilder
+  - pkg:npm/ovsx

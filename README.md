@@ -62,7 +62,8 @@ the results in the status bar and the Problems view, and it only reports.
 The extension and the CLI, `node bin/m3l-doctor.mjs`, run the same checks from
 one module, so CI and the editor agree. The `Doctor` lane of `verify` runs the
 CLI on this repository. See [the Doctor](extension/README.md) for each check and
-how to install the extension, which is not on the Marketplace or Open VSX yet.
+how to install the extension. Each release attaches it as a `.vsix`, and it is
+not on the Marketplace or Open VSX yet.
 
 ## Requirements
 
