@@ -1,0 +1,77 @@
+# Security assurance case
+
+This is the argument that `m3l-dev` is secure enough for what it does, and the evidence for each step. It answers the OpenSSF criteria `assurance_case` and `implement_secure_design`, and Baseline `OSPS-SA-03`: it is the project's security assessment and its threat model. It is short on purpose. The project is a pinned toolchain (`mise.toml` and `mise.lock`), editor starter files, a font installer, the `m3l: Doctor` checks with their CLI and VS Code extension, the repository's own checks, and its CI, docs site and release pipeline.
+
+**The top-level claim:** the tools and files a member installs from this repository are the exact versions it pins, the Doctor only reads a machine and reports, and no unreviewed change can reach the release pipeline or its credentials.
+
+## Threat model
+
+The assets are, in order:
+
+1. **The integrity of what a member installs.** `mise install --locked` installs Node and pnpm, `mise run fonts` installs a font, and the editor starters choose extensions. A tampered pin would put someone else's binary on every member's machine.
+2. **The member's machine while the Doctor runs.** The extension runs inside VS Code with the member's rights and reads files of the open workspace.
+3. **The release pipeline's credentials:** the release App key, the Cloudflare token and the janitor App key, listed in [`SECURITY.md`](../SECURITY.md#secrets).
+
+The project holds no user data, so confidentiality of data is not at stake.
+
+| Threat | How it would work | Control | Where to check |
+| --- | --- | --- | --- |
+| A tool binary is swapped | A changed Node or pnpm download, or a pin moved to another version | `mise.toml` pins exact versions and `mise.lock` records a checksum per platform. `mise install --locked` refuses a tool the lock does not record, and the `Toolchain pin` lane fails on a loose version, a tool missing from the lock or a second pin file | `mise.lock`, `bin/check-toolchain-pin.mjs`, `tests/repo-checks.test.mjs` |
+| The font download is swapped | A changed file at the upstream URL, or a redirect | The installer fetches from one pinned commit, refuses any redirect and any file over 1 MiB, and writes a file only after its SHA-256 matches the one in the source. It writes to a temporary name and renames, so no half file is left | `bin/install-fonts.mjs`, `tests/repo-checks.test.mjs` |
+| The Doctor changes a machine | A check that installs, edits or fixes something | Every check only reads files and runs read-only commands (`mise --version`, `mise ls --current --json`, `git config --get`, `git --version`). Commands run through `execFile`, never a shell, with a 15-second timeout | `extension/lib/checks.cjs`, `docs/decisions/0002-doctor-checks-live-in-one-module.md` |
+| A hostile workspace attacks the extension | A cloned repository whose files are crafted to exploit the Doctor | The extension declares `untrustedWorkspaces.supported: false`, so VS Code keeps it off in Restricted Mode until the member trusts the folder. Malformed `mise.toml`, `mise.lock` and JSONC input ends as a fail result, never an exception that stops the extension | `extension/package.json`, `tests/doctor.test.mjs` |
+| The vendored design copy is altered | Someone edits `design/` by hand, or a copy that is not an m3l-design release lands | `design/` is replaced only by m3l-design's `sync-design.sh`, which verifies the release's attestations and `SHA256SUMS` before it writes. The docs kit's `--check` and the Doctor's `design` check fail when a vendored file no longer matches `design/SHA256SUMS` | `design/README.md`, `.github/workflows/verify.yml` |
+| A malicious change merges | A compromised or careless account | One approval from someone other than the author, approval of the last push, signed commits, required checks and an empty bypass list on the `main` ruleset, and two-factor authentication for the organization | `GOVERNANCE.md` |
+| CI is turned against the repository | Template injection, a replaced action, a leaked token | Every workflow starts from read-only or empty permissions and widens per job. Every checkout sets `persist-credentials: false`, every action is pinned to a commit SHA, no workflow uses `pull_request_target`, and zizmor and actionlint run on every workflow change | `.github/workflows/`, `workflow-lint.yml` |
+| A secret leaks | A token committed or logged | Secret scanning with push protection, and Gitleaks on every push and pull request. The Cloudflare, release and janitor secrets are secrets of environments limited to `main`, so a job on another branch cannot read them | `SECURITY.md#secrets`, `gitleaks.yml` |
+| A CI dependency is compromised | A malicious version of `wrangler` or Biome | Exact versions and integrity hashes in `tools/deploy/package-lock.json` and `tools/lint/package-lock.json`, installed with `npm ci --ignore-scripts`. Dependabot waits before proposing an update, and Dependency Review fails a pull request that adds a known high or critical vulnerability. The lint job holds a read-only token and no secret | `tools/`, `.github/dependabot.yml`, `verify.yml` |
+| A release is altered | Someone replaces an asset or moves a tag | release-please makes a draft release, and the shared `release-finalize.yml` attests every asset before it publishes. No release has been published yet | `release.yml` |
+| Script injected into the docs site | A page that loads or runs a script the site did not build | The docs kit writes a `_headers` file with a content security policy, HSTS and `nosniff`, and the smoke and daily docs-live checks fail when the live site serves anything else | `docs.yml`, `docs-live.yml` |
+
+## Trust boundaries
+
+| Boundary | Trusted side | Why |
+| --- | --- | --- |
+| GitHub and its Actions runners | Trusted infrastructure | The ruleset, the attestations and the secret store all rely on it |
+| The mise tool registry and the Node and pnpm download sites | Trusted for availability, not content | `mise.lock` holds a checksum per platform, so a changed download fails the install |
+| The upstream font repository | Trusted for availability, not content | The installer checks each file against a SHA-256 in its source |
+| The npm registry | Trusted for availability, not content | The lockfiles pin every integrity hash, so a changed package fails the install |
+| m3l-design releases | Trusted once verified | The copy is checked against its attestations and `SHA256SUMS` before it lands |
+| A workspace the member opens | Untrusted until the member trusts it in VS Code | The Doctor reads it but never executes code from it |
+| A person without write access | Untrusted | They can open an issue. Pull requests are reviewed before any of their code runs with a secret |
+| Cloudflare | Trusted infrastructure for the docs site | The smoke and docs-live checks compare what it serves with what was built |
+
+## Secure design principles applied (Saltzer and Schroeder)
+
+| Principle | How it shows up here |
+| --- | --- |
+| Economy of mechanism | One dependency-free module holds every Doctor check, and the extension and the CLI only load it. There is no server, no database and no build step |
+| Fail-safe defaults | A tool the lock does not record is refused, a font with the wrong checksum is not written, and a check that throws becomes a fail. The `verify` job needs an explicit success from every lane, so a skipped or cancelled lane fails closed |
+| Complete mediation | The `main` ruleset applies to every change, the maintainers included. The bypass list is empty |
+| Open design | The repository, the workflows, the policies and this document are public. Nothing depends on obscurity |
+| Separation of privilege | A change needs an author, a different approver, signed commits and passing checks. A release needs a person to merge the release pull request |
+| Least privilege | The Doctor only reads. Workflows start from read-only or empty permissions, the deploy, release and janitor secrets sit in environments limited to `main`, and App tokens are minted per run |
+| Least common mechanism | The deploy tool and the linter each have their own directory and lockfile under `tools/`, apart from each other and from anything a member installs |
+| Psychological acceptability | Every lane of `verify` can be run locally with the commands in `README.md`, so a contributor sees a failure before review does. The Doctor explains each failure and names the file to look at |
+
+## Common implementation weaknesses countered
+
+| Weakness | Where it could occur | Mitigation |
+| --- | --- | --- |
+| CWE-20, improper input validation | `mise.toml`, `mise.lock`, JSONC settings and `SHA256SUMS` read by the Doctor | Each parser accepts only the lines it understands and ignores the rest, and a check that cannot read its input reports a fail or a skip |
+| CWE-78, OS command injection | Commands the Doctor runs | `execFile` with a fixed command and argument list, never a shell, and no argument taken from a workspace file other than the repository path |
+| CWE-94, code injection in CI | Template expansion in workflows | No workflow interpolates event data into a script, values reach `run:` through `env:`, and zizmor runs on every workflow change |
+| CWE-200, exposure of sensitive information | Logs and messages | No secret is written to a log. The failure notice sends only the repository, the workflow, the event and the run URL |
+| CWE-494, download of code without integrity check | Tool installs, the font download, CI dependencies, vendoring m3l-design | `mise.lock` checksums, the font's pinned SHA-256, lockfiles with integrity hashes, and attestation and checksum checks on the m3l-design copy |
+| CWE-829, inclusion of functionality from an untrusted source | Third-party actions and packages | Every action is pinned to a commit SHA, and Dependabot proposes bumps after a cooldown |
+
+## Residual risks
+
+- **Two accounts** are enough to merge any change. The organization requires two-factor authentication and the ruleset requires signed commits, but a compromise of both owners defeats the review control.
+- **mise and the tool download sites are trusted to install what the lock names.** A compromise of mise itself is outside what this project can prevent.
+- **The `design` check hashes every path that `design/SHA256SUMS` lists**, relative to `design/`. A crafted file in an untrusted workspace could name a path outside it. The check only reads and hashes the file and reports its name, and the extension stays off until the workspace is trusted.
+- **The extension is not published yet.** A member installs it from a clone, so the integrity of that copy rests on git and the review of the change that produced it.
+- **Patch and minor Dependabot updates merge without a person.** The organization's Dependabot App approves them, and they still need every required check through the merge queue. A malicious release of a dependency that passes those checks could land. The cooldown and Dependency Review reduce this risk but do not remove it.
+- **Organization secrets reach every workflow in this repository**, not only the job that names them. The Gitleaks license is such a secret, so a malicious change to a workflow could read it. Required review of every workflow change is the control.
+- **`failure-notice.yml` runs on `workflow_run`.** It checks out no code, reads event data only through `env`, and skips runs from forks, so the finding zizmor reports for it is suppressed with that reason.
+- **GitHub, mise, npm and Cloudflare** are trusted. An outage or compromise of any of them is outside what this project can prevent.

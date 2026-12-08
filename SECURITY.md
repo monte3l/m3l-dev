@@ -36,12 +36,30 @@ Include the affected version, the steps to reproduce and the impact you think it
 
 - Gitleaks scans for committed secrets.
 - Dependency Review and CodeQL check for known-vulnerable dependencies and new code-scanning alerts.
+- Biome lints the JavaScript, and a warning fails the `Lint` lane.
+- The tests cover at least 80% of the lines and 75% of the branches of `bin/` and `extension/` that they load, or the `Doctor` lane fails.
+
+How these and the other controls fit together, and what is left over, is in the [security assurance case](docs/assurance-case.md).
 
 **What it does not guarantee.** Nothing else is checked yet. In particular, the design says the Doctor command only reports and never edits files silently, but no test enforces that, so do not rely on it until one does. Nothing is published, so no release is covered.
 
 ## Dependency and code-scanning findings
 
 Dependency Review fails a pull request that adds a dependency with a high or critical known vulnerability or a license outside the allow-list. CodeQL fails it on a new alert of error severity or critical or high security severity. Gitleaks scans for secrets.
+
+### Adding a dependency
+
+The Doctor, the extension and the scripts in `bin/` take no package dependency: they use Node's standard library only, so a member installs nothing from npm to run them. A new one needs a reason in the pull request, and the reviewer weighs whether the project can do without it, whether it is maintained, and whether its license is on the allow-list in `.github/workflows/dependency-review.yml`.
+
+| Kind | Selected by | Obtained from | Tracked by |
+| --- | --- | --- | --- |
+| A tool every machine installs (Node, pnpm) | An exact version in `mise.toml`, decided in a pull request ([decision 0001](docs/decisions/0001-mise-is-the-only-tool-pin.md)) | mise, checked against the per-platform checksums in `mise.lock`, with `mise install --locked` | The `Toolchain pin` lane, and a person who bumps the pin and refreshes the lock |
+| A tool only CI runs (wrangler, Biome) | Its own directory under `tools/`, with a `package.json` that says why it is there | The npm registry, through the committed `package-lock.json`, which pins an exact version and an integrity hash. CI installs it with `npm ci --ignore-scripts` | Dependabot, which proposes updates weekly after a cooldown, and Dependency Review, which fails a pull request that adds a vulnerable or disallowed one |
+| A GitHub Action | An action the organization's Actions policy allows | GitHub, pinned to a full commit SHA | Dependabot's `github-actions` entry, after a 7-day cooldown |
+| The editor font | The font m3l-design names | The upstream repository at a pinned commit, checked against a SHA-256 in `bin/install-fonts.mjs` | A person, who bumps the commit and both checksums together |
+| The m3l-design copy | An m3l-design release | `sync-design.sh`, which verifies the release's attestations and `SHA256SUMS` | The docs kit's `--check` and the Doctor's `design` check |
+
+How each one fits the threat model is in the [assurance case](docs/assurance-case.md).
 
 ## Secrets
 
