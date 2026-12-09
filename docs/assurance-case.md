@@ -69,7 +69,7 @@ The project holds no user data, so confidentiality of data is not at stake.
 
 - **Two accounts** are enough to merge any change. The organization requires two-factor authentication and the ruleset requires signed commits, but a compromise of both owners defeats the review control.
 - **mise and the tool download sites are trusted to install what the lock names.** A compromise of mise itself is outside what this project can prevent.
-- **The extension is not published yet.** A member installs it from a clone, so the integrity of that copy rests on git and the review of the change that produced it.
+- **The release workflow publishes the extensions to both stores.** It uses Trusted Publishing with no stored token, each `.vsix` carries a build provenance attestation, and the publish job waits for approval on the `release` environment. A compromise of that workflow or of an approver could still publish a malicious version.
 - **Patch and minor Dependabot updates merge without a person.** The organization's Dependabot App approves them, and they still need every required check through the merge queue. A malicious release of a dependency that passes those checks could land. The cooldown and Dependency Review reduce this risk but do not remove it.
 - **Organization secrets reach every workflow in this repository**, not only the job that names them. The Gitleaks license is such a secret, so a malicious change to a workflow could read it. Required review of every workflow change is the control.
 - **`failure-notice.yml` runs on `workflow_run`.** It checks out no code, reads event data only through `env`, and skips runs from forks, so the finding zizmor reports for it is suppressed with that reason.

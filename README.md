@@ -16,7 +16,8 @@ Docs at [dev.monte3l.com](https://dev.monte3l.com).
 > The mise baseline and the `m3l: Doctor` checks work today: the
 > [Quickstart](#quickstart) sets up the baseline, and [the Doctor](extension/README.md)
 > says how to run the checks. The editor files are being built for the first
-> stable release. The extension is not on the Marketplace or Open VSX yet. The
+> stable release. The Doctor and the extension pack are on the Visual Studio
+> Marketplace and Open VSX. The
 > optional dev container in `.devcontainer/` installs the same locked tools: run
 > **Dev Containers: Reopen in Container**. Where a section below describes those
 > parts, it says what they are meant to do.
@@ -63,8 +64,8 @@ the results in the status bar and the Problems view, and it only reports.
 The extension and the CLI, `node bin/m3l-doctor.mjs`, run the same checks from
 one module, so CI and the editor agree. The `Doctor` lane of `verify` runs the
 CLI on this repository. See [the Doctor](extension/README.md) for each check and
-how to install the extension. Each release attaches it as a `.vsix`, and it is
-not on the Marketplace or Open VSX yet.
+how to install the extension. It is on the Visual Studio Marketplace and Open
+VSX as `monte3l.m3l-dev-doctor`, and each release also attaches it as a `.vsix`.
 
 ## Requirements
 

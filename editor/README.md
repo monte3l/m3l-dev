@@ -52,17 +52,15 @@ Scheme** follows the system appearance with the m3l pair. A repository whose
 `.vscode/settings.json` sets another theme overrides the profile in that
 folder.
 
-The extension is on the Visual Studio Marketplace. It is not on Open VSX yet,
-so VSCodium and other editors that use Open VSX cannot install it from the
-Extensions view. They fall back to their default theme until it is there.
+The extension is on the Visual Studio Marketplace and Open VSX, so VSCodium
+and other editors that use Open VSX install it from the Extensions view too.
 
 ## The extension pack
 
 `extension-pack/package.json` is an extension pack manifest with the id
 `monte3l.m3l-dev`. Releases up to 1.2.0 used `monte3l.m3l`, an id the
-Marketplace no longer accepts. It is not published to the Visual Studio
-Marketplace or Open VSX yet, so the profile and `extensions.json` list each
-extension on its own.
+Marketplace no longer accepts. It is on the Visual Studio Marketplace and Open
+VSX. The profile and `extensions.json` still list each extension on its own.
 It is released with the Doctor extension, at the same version: release-please
 bumps both, and the `Editor files` lane fails when the two versions differ or
 the pack's `README.md` or `LICENSE` is missing. The Marketplace shows it as
@@ -70,13 +68,11 @@ M3L Dev, with the MONTE3L icon: `icon.png` and `BRAND-LICENSE.md` are copies of
 the files in `design/source/brand/`, and the same lane fails when they differ
 (`node bin/check-editor-files.mjs --write` copies them again). `README.md` is the pack's
 Marketplace page. The release workflow packages it next to the Doctor,
-attaches the `.vsix` to each GitHub release and sends it to both stores once
-publishing is turned on.
+attaches the `.vsix` to each GitHub release and sends it to both stores
+through Trusted Publishing.
 
-Until it is in the stores, download `m3l-dev-<version>.vsix` from a release, or
-package it with `npx @vscode/vsce package` in that folder, and install it with
-`code --install-extension` on the file. Installing the `.vsix` has not been
-tried yet.
+Install it from the Extensions view, or download `m3l-dev-<version>.vsix` from
+a release and install it with `code --install-extension` on the file.
 
 ## The font
 
