@@ -17,12 +17,10 @@ The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a sec
 
 The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on.
 
-1. **Publish the Doctor extension.** The release workflow packages it, attaches it to each release and can publish it to the Marketplace and Open VSX through Trusted Publishing. What is left is turning that publishing on. (tracker: M3L-178)
-2. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
+1. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
 
 ## Known limits
 
-- **The M3L extension pack is not published.** The release workflow packages it and attaches it to each release, and publishes it with the Doctor once publishing is turned on. Until it is in the Visual Studio Marketplace and Open VSX, the starters and the profile list each extension on their own. (tracker: M3L-180)
 - **`mise run fonts` does not support Windows.** Per-user fonts there also need a registry entry. Install Atkinson Hyperlegible Mono by hand on Windows.
 
 ## Unverified

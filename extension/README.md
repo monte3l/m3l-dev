@@ -56,8 +56,9 @@ installed or removed.
   **M3L Dev Doctor** output channel with the full report and a hint for each
   problem.
 
-The extension is not published to the Visual Studio Marketplace or Open VSX
-yet. Its version follows the m3l-dev release, which release-please writes
+The extension is on the Visual Studio Marketplace and Open VSX as M3L Dev
+Doctor (`monte3l.m3l-dev-doctor`): install it from the Extensions view. Its
+version follows the m3l-dev release, which release-please writes
 into `extension/package.json`. Each m3l-dev release attaches it to the GitHub
 release as `m3l-dev-doctor-<version>.vsix`, with a build provenance attestation
 you can check with
@@ -69,10 +70,9 @@ Its id is `monte3l.m3l-dev-doctor`. Releases up to 1.2.0 used
 that one, uninstall it and install `monte3l.m3l-dev-doctor`: the old id gets no
 updates.
 
-The release workflow also publishes the same file to both stores through
-Trusted Publishing, with no stored token. That step is off until both stores
-accept `release.yml` of this repository as a trusted publisher, and the
-repository variable `PUBLISH_VSCODE_EXTENSION` is set to `true`.
+The release workflow publishes that same file to both stores through Trusted
+Publishing, with no stored token: each store accepts only `release.yml` of
+this repository, in the `release` environment.
 
 To build it yourself from a clone of m3l-dev:
 
