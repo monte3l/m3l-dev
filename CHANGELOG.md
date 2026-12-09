@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/monte3l/m3l-dev/compare/v1.1.0...v1.2.0) (2026-12-09)
+
+
+### Features
+
+* **doctor:** report where the editor settings differ from the starter ([#50](https://github.com/monte3l/m3l-dev/issues/50)) ([45b3497](https://github.com/monte3l/m3l-dev/commit/45b349793c86363a494b572510ef3c8946f66145))
+* **vscode:** rename the extensions to M3L and ship the MONTE3L icon ([#51](https://github.com/monte3l/m3l-dev/issues/51)) ([546a94a](https://github.com/monte3l/m3l-dev/commit/546a94a11dd43689168babd2bb1ecedc9b06ab24))
+
 ## [1.1.0](https://github.com/monte3l/m3l-dev/compare/v1.0.0...v1.1.0) (2026-12-09)
 
 
