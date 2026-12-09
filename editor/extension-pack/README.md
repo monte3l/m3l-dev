@@ -1,4 +1,4 @@
-# M3L
+# M3L Dev
 
 The VS Code extensions every monte3l project recommends, installed together.
 

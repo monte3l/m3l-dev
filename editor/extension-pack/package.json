@@ -1,6 +1,6 @@
 {
   "name": "m3l-dev",
-  "displayName": "M3L",
+  "displayName": "M3L Dev",
   "description": "The VS Code extensions every monte3l project recommends, installed together.",
   "version": "1.2.1",
   "publisher": "monte3l",

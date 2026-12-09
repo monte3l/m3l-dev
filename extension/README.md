@@ -1,6 +1,6 @@
-# M3L Doctor
+# M3L Dev Doctor
 
-M3L Doctor checks a machine against a monte3l repository's toolchain and editor
+M3L Dev Doctor checks a machine against a monte3l repository's toolchain and editor
 baseline, and tells you where it differs. It only reports. It never installs,
 edits or fixes anything, so you decide what to change.
 
@@ -53,7 +53,7 @@ installed or removed.
   what was expected, such as `mise.lock`. The `signing` check is about the
   machine, so it sits on the workspace folder.
 - **m3l: Doctor** in the Command Palette runs the checks and opens the
-  **M3L Doctor** output channel with the full report and a hint for each
+  **M3L Dev Doctor** output channel with the full report and a hint for each
   problem.
 
 The extension is not published to the Visual Studio Marketplace or Open VSX
