@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/monte3l/m3l-dev/compare/v1.2.0...v1.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **vscode:** publish the extensions as m3l-dev-doctor and m3l-dev ([#53](https://github.com/monte3l/m3l-dev/issues/53)) ([cad3467](https://github.com/monte3l/m3l-dev/commit/cad346737a81d1a27dddb833e64b38d10e265964))
+
 ## [1.2.0](https://github.com/monte3l/m3l-dev/compare/v1.1.0...v1.2.0) (2026-12-09)
 
 
