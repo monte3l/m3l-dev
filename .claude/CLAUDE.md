@@ -23,20 +23,21 @@ them do:
 | `node bin/m3l-doctor.mjs --skip signing` | Runs the Doctor on this repository, as the `Doctor` lane does |
 | `npm ci --ignore-scripts --prefix tools/fuzz && node --test tools/fuzz/properties.js` | Fuzzes the Doctor's parsers and checks with fast-check, as the `Doctor fuzz` lane does |
 
-After changing `mise.toml`, refresh the lock with
-`mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` and commit both files.
-
 Add a command here when a check lands, and add it to `.github/workflows/verify.yml` as a lane
 of its own, listed in the `needs` of the `verify` job.
 
-## The Doctor
+## Rules
 
-The checks live once, in `extension/lib/checks.cjs` (see decision 0002). The VS Code
-extension (`extension/extension.cjs`) and the CLI (`bin/m3l-doctor.mjs`) only load them.
-Keep both files free of dependencies and of a build step, keep `vscode` out of `extension/lib/`,
-and keep every check read-only. The one write is the extension's `m3l: Apply Recommended
-Settings` command (decision 0004), planned in `extension/lib/apply.cjs`. A new check goes in `CHECKS`, in the table in
-`extension/README.md` and in `tests/doctor.test.mjs`.
+Path-scoped rules in `.claude/rules/` load when Claude reads or edits a matching file:
+
+| Rule | Loads for |
+| --- | --- |
+| `.claude/rules/doctor.md` | The Doctor: `extension/`, `bin/m3l-doctor.mjs`, its tests and fuzz file |
+| `.claude/rules/publishing.md` | Extension manifests, `release.yml`, `tools/publish-vscode/`: names are permanent, store trust |
+| `.claude/rules/editor-files.md` | `editor/`, `.vscode/`, the Doctor's starter: which files are derived |
+| `.claude/rules/toolchain.md` | `mise.toml`, `mise.lock`, `.devcontainer/`: the one pin, Podman |
+| `.claude/rules/tests.md` | `tests/`, `tools/fuzz/`: coverage floor and test-quality checklist |
+| `.claude/rules/harness.md` | `.claude/`: what each hook, agent and skill does |
 
 ## Conventions
 
