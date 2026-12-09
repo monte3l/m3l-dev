@@ -237,7 +237,8 @@ describe("settingsDrift: the settings comparison", () => {
   it("reports exactly the starter keys whose value changed or went missing", () => {
     fc.assert(
       fc.property(settings, fc.func(fc.oneof(fc.constant("keep"), fc.constant("drop"), fc.constant("change"))), (starter, pick) => {
-        const actual = {};
+        // No prototype, so a "__proto__" key becomes a property, as JSON.parse makes it.
+        const actual = Object.create(null);
         const expected = [];
         for (const [key, value] of Object.entries(starter)) {
           const what = pick(key);
