@@ -1,11 +1,16 @@
 {
   "name": "m3l",
-  "displayName": "m3l",
+  "displayName": "M3L",
   "description": "The VS Code extensions every monte3l project recommends, installed together.",
   "version": "1.1.0",
   "publisher": "monte3l",
   "private": true,
   "license": "MIT",
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#120e10",
+    "theme": "dark"
+  },
   "homepage": "https://dev.monte3l.com",
   "repository": {
     "type": "git",
@@ -26,6 +31,8 @@
   ],
   "files": [
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "icon.png",
+    "BRAND-LICENSE.md"
   ]
 }

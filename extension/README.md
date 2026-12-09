@@ -1,6 +1,6 @@
-# m3l Doctor
+# M3L Doctor
 
-m3l Doctor checks a machine against a monte3l repository's toolchain and editor
+M3L Doctor checks a machine against a monte3l repository's toolchain and editor
 baseline, and tells you where it differs. It only reports. It never installs,
 edits or fixes anything, so you decide what to change.
 
@@ -53,7 +53,7 @@ installed or removed.
   what was expected, such as `mise.lock`. The `signing` check is about the
   machine, so it sits on the workspace folder.
 - **m3l: Doctor** in the Command Palette runs the checks and opens the
-  **m3l Doctor** output channel with the full report and a hint for each
+  **M3L Doctor** output channel with the full report and a hint for each
   problem.
 
 The extension is not published to the Visual Studio Marketplace or Open VSX
@@ -76,6 +76,13 @@ cd extension
 npx @vscode/vsce package --no-dependencies --out m3l-doctor.vsix
 code --install-extension m3l-doctor.vsix
 ```
+
+## Icon
+
+The icon is the MONTE3L logo. It is not under the MIT licence that covers the
+extension: `BRAND-LICENSE.md` next to it gives its terms. Both are copies of
+the files in `design/source/brand/`, and the `Editor files` lane fails when
+they differ.
 
 ## Use the CLI
 

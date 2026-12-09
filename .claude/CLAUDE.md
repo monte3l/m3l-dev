@@ -17,7 +17,7 @@ them do:
 | `node design/source/docs-kit/build.mjs --check` | Builds the docs site and checks its links, coverage and design integrity |
 | `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
 | `node bin/check-toolchain-pin.mjs` | Checks that `mise.toml` is the only pin: exact versions, all locked, no second pin file |
-| `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the Doctor's `extension/starter/`, the extension pack and `editor/m3l.code-profile` agree (`--write` rebuilds the derived files) |
+| `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the Doctor's `extension/starter/`, the extension pack and `editor/m3l.code-profile` agree, and that both extensions ship the brand icon from `design/` (`--write` rebuilds the derived files) |
 | `npm ci --ignore-scripts --prefix tools/lint && tools/lint/node_modules/.bin/biome lint --error-on-warnings .` | Lints the JavaScript; a warning fails like an error |
 | `node --test --experimental-test-coverage --test-coverage-include='bin/**' --test-coverage-include='extension/**' --test-coverage-lines=80 --test-coverage-branches=75 "tests/*.test.mjs"` | Tests the Doctor, the repository checks and the font installer, and fails below 80% of lines or 75% of branches |
 | `node bin/m3l-doctor.mjs --skip signing` | Runs the Doctor on this repository, as the `Doctor` lane does |

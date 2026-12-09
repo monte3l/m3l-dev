@@ -52,3 +52,13 @@ path = [
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Enrico Lionello (enri3l), Giulia Montevecchi (giulmonte), monte3l"
 SPDX-License-Identifier = "LicenseRef-MONTE3L-Brand"
+
+# The MONTE3L app icon that the Doctor extension and the extension pack ship,
+# copied from design/source/brand/favicon/icon-512.png by
+# `node bin/check-editor-files.mjs --write` (tracker: M3L-230). It is the brand,
+# not MIT. The BRAND-LICENSE.md copies next to it are documentation and stay MIT.
+[[annotations]]
+path = ["extension/icon.png", "editor/extension-pack/icon.png"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Enrico Lionello (enri3l), Giulia Montevecchi (giulmonte), monte3l"
+SPDX-License-Identifier = "LicenseRef-MONTE3L-Brand"

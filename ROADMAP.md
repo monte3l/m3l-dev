@@ -11,7 +11,7 @@ stay true until something changes are written here.
 
 ## Now
 
-The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a second machine (tracker: M3L-1). The `m3l: Doctor` checks, their CLI in `bin/m3l-doctor.mjs` and the VS Code extension in `extension/` are on main too (tracker: M3L-56), and so are the editor starters, the `m3l` extension pack, the shared profile and the font task in [`editor/`](editor/README.md) (tracker: M3L-55). Together they make up the first stable release, 1.0.0. Since then the Doctor also reports where the editor settings differ from the starter (tracker: M3L-227).
+The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a second machine (tracker: M3L-1). The `m3l: Doctor` checks, their CLI in `bin/m3l-doctor.mjs` and the VS Code extension in `extension/` are on main too (tracker: M3L-56), and so are the editor starters, the M3L extension pack, the shared profile and the font task in [`editor/`](editor/README.md) (tracker: M3L-55). Together they make up the first stable release, 1.0.0. Since then the Doctor also reports where the editor settings differ from the starter (tracker: M3L-227).
 
 ## Next 12 months
 
@@ -22,7 +22,7 @@ The project means to do these, in this order. None is committed yet, so each is 
 
 ## Known limits
 
-- **The `m3l` extension pack is not published.** The release workflow packages it and attaches it to each release, and publishes it with the Doctor once publishing is turned on. Until it is in the Visual Studio Marketplace and Open VSX, the starters and the profile list each extension on their own. (tracker: M3L-180)
+- **The M3L extension pack is not published.** The release workflow packages it and attaches it to each release, and publishes it with the Doctor once publishing is turned on. Until it is in the Visual Studio Marketplace and Open VSX, the starters and the profile list each extension on their own. (tracker: M3L-180)
 - **`mise run fonts` does not support Windows.** Per-user fonts there also need a registry entry. Install Atkinson Hyperlegible Mono by hand on Windows.
 
 ## Unverified

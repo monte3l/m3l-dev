@@ -118,7 +118,26 @@ const PACK = JSON.stringify({
   version: "0.0.0",
   engines: { vscode: "^1.100.0" },
   extensionPack: ["monte3l.m3l-doctor", "EditorConfig.EditorConfig"],
+  icon: "icon.png",
+  galleryBanner: { color: "#120e10", theme: "dark" },
+  files: ["README.md", "LICENSE", "icon.png", "BRAND-LICENSE.md"],
 });
+
+/** The first 24 bytes of a PNG: signature, then an IHDR chunk header with width and height. */
+function pngHeader(width, height, chunkType = "IHDR") {
+  const bytes = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes, 0);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write(chunkType, 12, "latin1");
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+
+const ICON = pngHeader(512, 512);
+const BRAND_LICENSE = "MONTE3L brand assets: licence notice\n";
+const TOKENS_CSS = ':root {\n  --color-surface-default: #fefcfd;\n}\n\n[data-theme="dark"] {\n  --color-surface-default: #120e10;\n}\n';
+const BANNER = { icon: "icon.png", galleryBanner: { color: "#120E10", theme: "dark" } };
 
 /** A temporary repository whose editor files agree. */
 function editorRepo(overrides = {}) {
@@ -132,7 +151,14 @@ function editorRepo(overrides = {}) {
     "editor/m3l.code-profile": editor.buildProfile(SETTINGS, JSON.parse(EXTENSIONS).recommendations),
     "editor/extension-pack/README.md": "# m3l\n",
     "editor/extension-pack/LICENSE": "MIT\n",
-    "extension/package.json": JSON.stringify({ name: "m3l-doctor", version: "0.0.0" }),
+    "extension/package.json": JSON.stringify({ name: "m3l-doctor", version: "0.0.0", ...BANNER }),
+    "design/source/brand/favicon/icon-512.png": ICON,
+    "design/source/brand/LICENSE.md": BRAND_LICENSE,
+    "design/tokens.css": TOKENS_CSS,
+    "extension/icon.png": ICON,
+    "extension/BRAND-LICENSE.md": BRAND_LICENSE,
+    "editor/extension-pack/icon.png": ICON,
+    "editor/extension-pack/BRAND-LICENSE.md": BRAND_LICENSE,
     ...overrides,
   };
   for (const [path, text] of Object.entries(files)) if (text === null) delete files[path];
@@ -192,6 +218,54 @@ test("editor files: unusable starters fail with the file named", () => {
   const failures = reporter.failures().join("\n");
   assert.match(failures, /"nodot", which is not a publisher\.name id/);
   assert.match(failures, /lists A\.B twice/);
+});
+
+test("editor files: each extension ships the brand icon and licence, and --write copies them again", () => {
+  const root = editorRepo({
+    "extension/icon.png": null,
+    "editor/extension-pack/BRAND-LICENSE.md": "changed\n",
+  });
+  const reporter = collector();
+  editor.check(root, reporter);
+  const failures = reporter.failures().join("\n");
+  assert.match(failures, /extension\/icon\.png is missing; run `node bin\/check-editor-files\.mjs --write`/);
+  assert.match(failures, /extension-pack\/BRAND-LICENSE\.md differs from design\/source\/brand\/LICENSE\.md/);
+
+  editor.check(root, collector(), { write: true });
+  assert.deepEqual(readFileSync(join(root, "extension/icon.png")), ICON);
+  const after = collector();
+  editor.check(root, after);
+  assert.deepEqual(after.failures(), []);
+});
+
+test("editor files: a manifest without the icon, the files or the dark banner fails", () => {
+  const cases = [
+    [{ "extension/package.json": JSON.stringify({ version: "0.0.0", galleryBanner: BANNER.galleryBanner }) }, /extension\/package\.json must name "icon\.png" as its "icon"/],
+    [{ "extension/package.json": JSON.stringify({ version: "0.0.0", icon: "icon.png" }) }, /extension\/package\.json needs a dark "galleryBanner" in the dark surface colour #120e10/],
+    [{ "extension/package.json": JSON.stringify({ version: "0.0.0", icon: "icon.png", galleryBanner: { color: "#fefcfd", theme: "dark" } }) }, /needs a dark "galleryBanner"/],
+    [{ "editor/extension-pack/package.json": JSON.stringify({ ...JSON.parse(PACK), files: ["README.md", "LICENSE"] }) }, /extension-pack\/package\.json "files" must list icon\.png/],
+    [{ "design/tokens.css": ":root {}\n" }, /design\/tokens\.css has no --color-surface-default/],
+    [{ "design/source/brand/LICENSE.md": null }, /design\/source\/brand\/LICENSE\.md is missing; re-sync design\//],
+    [{ "design/source/brand/favicon/icon-512.png": pngHeader(64, 64) }, /is 64 x 64; the icon must be square and at least 128 pixels/],
+    [{ "design/source/brand/favicon/icon-512.png": "not a png" }, /icon-512\.png: not a PNG file/],
+  ];
+  for (const [overrides, expected] of cases) {
+    const reporter = collector();
+    editor.check(editorRepo(overrides), reporter);
+    assert.match(reporter.failures().join("\n"), expected);
+  }
+});
+
+test("pngSize reads the IHDR size and rejects anything else", () => {
+  assert.deepEqual(editor.pngSize(pngHeader(300, 200)), { width: 300, height: 200 });
+  assert.throws(() => editor.pngSize(pngHeader(300, 200).subarray(0, 23)), TypeError);
+  assert.throws(() => editor.pngSize(pngHeader(300, 200, "IDAT")), /first chunk is not IHDR/);
+});
+
+test("darkSurface reads only the dark block", () => {
+  assert.equal(editor.darkSurface(TOKENS_CSS), "#120e10");
+  assert.equal(editor.darkSurface(":root {\n  --color-surface-default: #fff;\n}\n"), undefined);
+  assert.equal(editor.darkSurface('[data-theme="dark"] {\n  --x: 1;\n}\n  --color-surface-default: #fff;\n'), undefined);
 });
 
 test("the repository checks pass on this repository", () => {
