@@ -123,7 +123,7 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           mkdir vsix-assets
-          vsix="$GITHUB_WORKSPACE/vsix-assets/m3l-doctor-${VERSION}.vsix"
+          vsix="$GITHUB_WORKSPACE/vsix-assets/m3l-dev-doctor-${VERSION}.vsix"
           (cd extension && "$GITHUB_WORKSPACE/tools/publish-vscode/node_modules/.bin/vsce" \
             package --no-dependencies --out "$vsix")
           packaged="$(unzip -p "$vsix" extension/package.json \
@@ -132,7 +132,7 @@ jobs:
             echo "::error title=Extension version mismatch::the .vsix says ${packaged}, the release is ${VERSION}"
             exit 1
           fi
-      # The `monte3l.m3l` extension pack in `editor/extension-pack/` (tracker:
+      # The `monte3l.m3l-dev` extension pack in `editor/extension-pack/` (tracker:
       # M3L-180): a manifest, a README and a licence, at the Doctor's version
       # (release-please bumps both). `files` in its package.json limits the
       # .vsix to those.
@@ -140,7 +140,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          vsix="$GITHUB_WORKSPACE/vsix-assets/m3l-${VERSION}.vsix"
+          vsix="$GITHUB_WORKSPACE/vsix-assets/m3l-dev-${VERSION}.vsix"
           (cd editor/extension-pack && "$GITHUB_WORKSPACE/tools/publish-vscode/node_modules/.bin/vsce" \
             package --no-dependencies --out "$vsix")
           packaged="$(unzip -p "$vsix" extension/package.json \

@@ -59,10 +59,15 @@ installed or removed.
 The extension is not published to the Visual Studio Marketplace or Open VSX
 yet. Its version follows the m3l-dev release, which release-please writes
 into `extension/package.json`. Each m3l-dev release attaches it to the GitHub
-release as `m3l-doctor-<version>.vsix`, with a build provenance attestation
+release as `m3l-dev-doctor-<version>.vsix`, with a build provenance attestation
 you can check with
-`gh attestation verify m3l-doctor-<version>.vsix --repo monte3l/m3l-dev`.
-Install that file with `code --install-extension m3l-doctor-<version>.vsix`.
+`gh attestation verify m3l-dev-doctor-<version>.vsix --repo monte3l/m3l-dev`.
+Install that file with `code --install-extension m3l-dev-doctor-<version>.vsix`.
+
+Its id is `monte3l.m3l-dev-doctor`. Releases up to 1.2.0 used
+`monte3l.m3l-doctor`, an id the Marketplace no longer accepts. If you installed
+that one, uninstall it and install `monte3l.m3l-dev-doctor`: the old id gets no
+updates.
 
 The release workflow also publishes the same file to both stores through
 Trusted Publishing, with no stored token. That step is off until both stores
@@ -73,8 +78,8 @@ To build it yourself from a clone of m3l-dev:
 
 ```sh
 cd extension
-npx @vscode/vsce package --no-dependencies --out m3l-doctor.vsix
-code --install-extension m3l-doctor.vsix
+npx @vscode/vsce package --no-dependencies --out m3l-dev-doctor.vsix
+code --install-extension m3l-dev-doctor.vsix
 ```
 
 ## Icon
