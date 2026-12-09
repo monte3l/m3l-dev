@@ -2,7 +2,7 @@
   "name": "m3l",
   "displayName": "M3L",
   "description": "The VS Code extensions every monte3l project recommends, installed together.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "monte3l",
   "private": true,
   "license": "MIT",
