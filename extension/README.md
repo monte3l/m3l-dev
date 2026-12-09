@@ -16,6 +16,7 @@ the `bin/m3l-doctor.mjs` CLI that CI runs. Both read the code in
 | `tools` | Every tool in `mise.toml` is in `mise.lock` and installed at that version | `mise.toml`, `mise.lock` |
 | `signing` | git signs commits: `commit.gpgsign` is true and `user.signingkey` is set | git config |
 | `extensions` | Every extension that `.vscode/extensions.json` recommends is installed | `.vscode/extensions.json`, else `editor/vscode/extensions.json` |
+| `settings` | Every setting in the m3l starter has the starter's value: in VS Code the value the editor uses for the folder, in the CLI the value in `.vscode/settings.json` | The Doctor's copy of `editor/vscode/settings.json`, `.vscode/settings.json` |
 | `editorconfig` | `.editorconfig` says `root = true`, and the EditorConfig extension is installed to read it | `.editorconfig` |
 | `design` | Every file of the vendored m3l-design copy matches `design/SHA256SUMS` | `design/` |
 
@@ -28,11 +29,23 @@ extensions. The extension reads it from VS Code. The CLI runs
 `code --list-extensions`, and skips that part when `code` is not on `PATH`, as
 in CI.
 
+The `settings` check compares with the m3l starter, `editor/vscode/settings.json`.
+The Doctor ships a copy of it in `extension/starter/settings.json`, which the
+`Editor files` lane keeps equal to the starter, so it checks any repository,
+not only m3l-dev. In VS Code it reads the value the editor uses for each
+starter setting in the folder, after user, profile, workspace and folder
+settings, so it also finds a setting that `.vscode/settings.json` sets but a
+folder setting overrides. The CLI cannot read VS Code's settings, so it
+compares the repository's `.vscode/settings.json` instead, and skips when there
+is none. A setting the starter does not name is the repository's own choice and
+is not reported. A difference is a warning, not a failure.
+
 ## Use it in VS Code
 
 The extension starts when the workspace has a `mise.toml` or a
 `design/SHA256SUMS`, and runs the checks once. It runs them again when one of
-the files it reads changes, or when an extension is installed or removed.
+the files it reads changes, when a setting changes, or when an extension is
+installed or removed.
 
 - The status bar shows `m3l` with a check mark, or the number of failed or
   warned checks. Click it to run the checks again.
@@ -89,5 +102,9 @@ bad argument. `--json` prints `{ ok, root, results }`, where each result has
 - **Compare the m3l-design copy with the newest release.** It checks that the
   copy is intact and names its version. Finding the newest release needs the
   network, and the checks stay offline.
-- **Check the editor settings or the profile.** Only the recommended
-  extensions are checked so far.
+- **Check which profile is active.** VS Code gives an extension no way to
+  read which profile is in use, so there is no `profile` check. The m3l
+  profile, `editor/m3l.code-profile`, is built from the two starters, and the
+  `Editor files` lane keeps it that way. The `settings` and `extensions`
+  checks compare what is in effect with those starters, so they report what
+  the profile would have set, whichever profile is open.
