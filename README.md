@@ -13,14 +13,14 @@ machine. The extension's `m3l: Doctor` command reports where a machine differs.
 Docs at [dev.monte3l.com](https://dev.monte3l.com).
 
 > [!NOTE]
-> The mise baseline and the `m3l: Doctor` checks work today: the
-> [Quickstart](#quickstart) sets up the baseline, and [the Doctor](extension/README.md)
-> says how to run the checks. The editor files are being built for the first
-> stable release. The Doctor and the extension pack are on the Visual Studio
-> Marketplace and Open VSX. The
-> optional dev container in `.devcontainer/` installs the same locked tools: run
-> **Dev Containers: Reopen in Container**. Where a section below describes those
-> parts, it says what they are meant to do.
+> The mise baseline, the editor files and the `m3l: Doctor` checks all work
+> today. The [Quickstart](#quickstart) sets up the baseline,
+> [Editor setup](editor/README.md) lists the editor files, and
+> [the Doctor](extension/README.md) says how to run the checks. M3L Dev Doctor
+> (`monte3l.m3l-dev-doctor`) and the M3L Dev extension pack (`monte3l.m3l-dev`)
+> are on the Visual Studio Marketplace and Open VSX. The optional dev container
+> in `.devcontainer/` installs the same locked tools: run
+> **Dev Containers: Reopen in Container**.
 
 ## Who is this for
 
@@ -53,7 +53,7 @@ To follow what ships next, read the [roadmap](ROADMAP.md).
 Three parts fit together. **mise** pins the tools: `mise.toml` and a committed
 `mise.lock` hold exact versions and checksums, and CI installs them with
 `mise install --locked`. **Editor starters** in [`editor/`](editor/README.md), such as
-`.vscode/extensions.json` and `settings.json`, with the M3L extension pack, a
+`.vscode/extensions.json` and `settings.json`, with the M3L Dev extension pack, a
 shared profile and the Atkinson Hyperlegible Mono font (`mise run fonts`), set
 up the editor the same way for everyone. The **`m3l:
 Doctor`** command compares a machine as it is against what the lock and the
