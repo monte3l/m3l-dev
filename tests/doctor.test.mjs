@@ -157,6 +157,22 @@ test("drift fails or warns, and names the file to look at", async () => {
   }
 });
 
+test("editorconfig passes on root = true without the EditorConfig extension", async () => {
+  const root = repo({ ".editorconfig": "root = true\n" });
+  try {
+    const results = await runChecks({
+      root,
+      run: fakeRun(HEALTHY),
+      installedExtensions: async () => [],
+    }, { only: ["editorconfig"] });
+    const [r] = results;
+    assert.equal(r.status, "pass");
+    assert.equal(r.file, ".editorconfig");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("missing mise, a tool not installed and a stale lock fail", async () => {
   const root = repo({
     "mise.toml": MISE_TOML.replace('pnpm = "12.25.1"', 'pnpm = "12.26.0"'),

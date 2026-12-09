@@ -174,9 +174,6 @@ const RECOMMENDATION_FILES = [
   "editor/vscode/extensions.json",
 ];
 
-/** The EditorConfig extension: VS Code does not read `.editorconfig` itself. */
-const EDITORCONFIG_EXTENSION = "editorconfig.editorconfig";
-
 /**
  * The m3l starter settings, as the Doctor ships them. It is a copy of
  * `editor/vscode/settings.json` that `bin/check-editor-files.mjs` keeps equal,
@@ -441,19 +438,9 @@ const CHECKS = [
           file: ".editorconfig",
         });
       }
-      const installed = await ctx.installedExtensions();
-      if (installed === null) {
-        return result(this, "pass", ".editorconfig is present. Whether the editor reads it was not checked.", {
-          file: ".editorconfig",
-        });
-      }
-      if (!installed.map((id) => id.toLowerCase()).includes(EDITORCONFIG_EXTENSION)) {
-        return result(this, "warn", "VS Code ignores .editorconfig without the EditorConfig extension.", {
-          file: ".editorconfig",
-          hint: `Install ${EDITORCONFIG_EXTENSION}.`,
-        });
-      }
-      return result(this, "pass", ".editorconfig is present and the EditorConfig extension reads it.", {
+      // The m3l starters recommend no EditorConfig extension: Prettier reads
+      // .editorconfig, so this check asks only that the file stands alone.
+      return result(this, "pass", ".editorconfig is present and says root = true.", {
         file: ".editorconfig",
       });
     },
