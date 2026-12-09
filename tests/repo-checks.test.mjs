@@ -147,6 +147,7 @@ function editorRepo(overrides = {}) {
     "editor/extension-pack/package.json": PACK,
     ".vscode/extensions.json": EXTENSIONS,
     ".vscode/settings.json": SETTINGS,
+    "extension/starter/settings.json": SETTINGS,
     "editor/m3l.code-profile": editor.buildProfile(SETTINGS, JSON.parse(EXTENSIONS).recommendations),
     "editor/extension-pack/README.md": "# m3l\n",
     "editor/extension-pack/LICENSE": "MIT\n",
@@ -174,6 +175,7 @@ test("editor files: drift in a copy, the pack or the profile fails, and --write 
   const root = editorRepo({
     ".vscode/settings.json": "{}\n",
     ".vscode/extensions.json": null,
+    "extension/starter/settings.json": null,
     "editor/m3l.code-profile": "{}\n",
     "editor/extension-pack/package.json": JSON.stringify({ extensionPack: ["a.b"], engines: { vscode: "*" } }),
   });
@@ -182,6 +184,7 @@ test("editor files: drift in a copy, the pack or the profile fails, and --write 
   const failures = reporter.failures().join("\n");
   assert.match(failures, /\.vscode\/settings\.json differs/);
   assert.match(failures, /\.vscode\/extensions\.json is missing/);
+  assert.match(failures, /extension\/starter\/settings\.json is missing/);
   assert.match(failures, /m3l\.code-profile is not built from the starters/);
   assert.match(failures, /must list exactly the extensions/);
   assert.match(failures, /has no "name"/);

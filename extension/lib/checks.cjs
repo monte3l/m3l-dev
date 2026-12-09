@@ -15,9 +15,11 @@
  * the root. The extension uses it to place the result in the Problems view.
  *
  * The context holds `root` (the repository folder), `run(cmd, args)` (runs a
- * command, resolves `{ ok, stdout, stderr }`, never rejects) and
+ * command, resolves `{ ok, stdout, stderr }`, never rejects),
  * `installedExtensions()` (resolves a list of lower-case extension ids, or
- * null when it cannot tell). Tests pass fakes for the last two.
+ * null when it cannot tell) and `effectiveSettings(keys)` (resolves the value
+ * the editor uses for each key, as `{ key: value }`, or null when it cannot
+ * tell). Tests pass fakes for the last three.
  *
  * This file is CommonJS with no dependencies, so the extension host can
  * `require` it and the CLI can `import` it without a build step.
@@ -175,6 +177,52 @@ const RECOMMENDATION_FILES = [
 /** The EditorConfig extension: VS Code does not read `.editorconfig` itself. */
 const EDITORCONFIG_EXTENSION = "editorconfig.editorconfig";
 
+/**
+ * The m3l starter settings, as the Doctor ships them. It is a copy of
+ * `editor/vscode/settings.json` that `bin/check-editor-files.mjs` keeps equal,
+ * so the Doctor compares any repository with the starter, not only m3l-dev.
+ */
+const STARTER_SETTINGS = join(__dirname, "..", "starter", "settings.json");
+
+/** The repository's own copy of the starter settings. */
+const WORKSPACE_SETTINGS = ".vscode/settings.json";
+
+/** True when `value` is a plain JSON object, not null or an array. */
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** JSON text with object keys sorted, so equal values give equal text. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (isObject(value)) {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`;
+  }
+  return value === undefined ? "undefined" : JSON.stringify(value);
+}
+
+/** A setting's value for a message, cut short when it is long. */
+function shown(value) {
+  if (value === undefined) return "not set";
+  const text = canonical(value);
+  return text.length > 60 ? `${text.slice(0, 57)}...` : text;
+}
+
+/**
+ * The starter keys whose value in `actual` differs from `expected`, as
+ * `{ key, want, got }`, in the starter's order. Keys that only `actual` has
+ * are a repository's own choice and are not drift.
+ */
+function settingsDrift(expected, actual) {
+  const drift = [];
+  for (const [key, want] of Object.entries(expected)) {
+    const got = Object.hasOwn(actual, key) ? actual[key] : undefined;
+    if (canonical(got) !== canonical(want)) drift.push({ key, want, got });
+  }
+  return drift;
+}
+
 const CHECKS = [
   {
     id: "mise",
@@ -331,6 +379,56 @@ const CHECKS = [
     },
   },
   {
+    id: "settings",
+    title: "Editor settings",
+    async run(ctx) {
+      const starter = parseJsonc(readFileSync(STARTER_SETTINGS, "utf8"));
+      if (!isObject(starter)) throw new Error("the Doctor's starter settings are not a JSON object");
+      const keys = Object.keys(starter);
+      const file = existsSync(join(ctx.root, WORKSPACE_SETTINGS)) ? WORKSPACE_SETTINGS : undefined;
+      const where = file ? { file } : {};
+      // In VS Code, compare what the editor uses for this folder: user,
+      // profile, workspace and folder settings together. The CLI cannot read
+      // those, so it compares the repository's own copy of the starter.
+      let actual = await ctx.effectiveSettings(keys);
+      let source = "VS Code's settings for this folder";
+      if (actual === null) {
+        if (!file) {
+          return result(this, "skip", `No ${WORKSPACE_SETTINGS}, and VS Code's settings cannot be read here.`);
+        }
+        try {
+          actual = parseJsonc(readFileSync(join(ctx.root, file), "utf8"));
+        } catch (error) {
+          return result(this, "fail", `${file} is not valid JSON: ${error.message}`, where);
+        }
+        if (!isObject(actual)) {
+          return result(this, "fail", `${file} is not a JSON object of settings.`, where);
+        }
+        source = file;
+      } else if (!isObject(actual)) {
+        return result(this, "skip", "VS Code did not answer with the settings, so they were not compared.", where);
+      }
+      const drift = settingsDrift(starter, actual);
+      if (drift.length > 0) {
+        const listed = drift
+          .slice(0, 5)
+          .map((d) => `${d.key} is ${shown(d.got)} (starter: ${shown(d.want)})`)
+          .join("; ");
+        const more = drift.length > 5 ? `; and ${drift.length - 5} more` : "";
+        return result(
+          this,
+          "warn",
+          `${drift.length} of ${keys.length} starter settings differ in ${source}: ${listed}${more}.`,
+          {
+            ...where,
+            hint: "Copy editor/vscode/settings.json from m3l-dev into .vscode/settings.json, or use the m3l profile.",
+          },
+        );
+      }
+      return result(this, "pass", `All ${keys.length} starter settings match in ${source}.`, where);
+    },
+  },
+  {
     id: "editorconfig",
     title: "EditorConfig",
     async run(ctx) {
@@ -434,6 +532,7 @@ async function runChecks(ctx, { only = null, skip = [] } = {}) {
   const full = {
     run: runCommand,
     installedExtensions: async () => null,
+    effectiveSettings: async () => null,
     ...ctx,
   };
   // Two checks ask for the installed extensions; ask once.
@@ -462,11 +561,13 @@ function summarize(results) {
 module.exports = {
   CHECKS,
   RECOMMENDATION_FILES,
+  STARTER_SETTINGS,
   compareVersions,
   parseJsonc,
   parseMiseLock,
   parseMiseToml,
   runChecks,
   runCommand,
+  settingsDrift,
   summarize,
 };

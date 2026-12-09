@@ -6,7 +6,7 @@
 // Commands are faked, so the tests need neither mise, git config nor VS Code.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +15,11 @@ import checks from "../extension/lib/checks.cjs";
 import present from "../extension/lib/present.cjs";
 import { parseArgs, formatReport } from "../bin/m3l-doctor.mjs";
 
-const { runChecks, parseJsonc, parseMiseToml, parseMiseLock, compareVersions, summarize } = checks;
+const { runChecks, parseJsonc, parseMiseToml, parseMiseLock, compareVersions, settingsDrift, summarize } = checks;
+
+/** The m3l starter settings, as text and as an object. */
+const STARTER_TEXT = readFileSync(join(import.meta.dirname, "..", "editor", "vscode", "settings.json"), "utf8");
+const STARTER = JSON.parse(STARTER_TEXT);
 
 const MISE_TOML = `min_version = "2026.11.16"
 
@@ -97,6 +101,7 @@ test("a healthy machine passes every check", async () => {
     "mise.lock": MISE_LOCK,
     ".editorconfig": "root = true\n",
     ".vscode/extensions.json": '{ "recommendations": ["EditorConfig.EditorConfig"] }',
+    ".vscode/settings.json": STARTER_TEXT,
   });
   try {
     const results = await runChecks({
@@ -109,6 +114,8 @@ test("a healthy machine passes every check", async () => {
     assert.equal(r.tools.status, "pass");
     assert.equal(r.signing.status, "pass");
     assert.equal(r.extensions.status, "pass");
+    assert.equal(r.settings.status, "pass");
+    assert.equal(r.settings.file, ".vscode/settings.json");
     assert.equal(r.editorconfig.status, "pass");
     assert.equal(r.design.status, "skip");
   } finally {
@@ -174,6 +181,90 @@ test("missing mise, a tool not installed and a stale lock fail", async () => {
   }
 });
 
+test("the Doctor ships the starter settings it compares with", () => {
+  assert.equal(readFileSync(checks.STARTER_SETTINGS, "utf8"), STARTER_TEXT);
+});
+
+test("settingsDrift lists starter keys that differ, and ignores a repository's own keys", () => {
+  const starter = { a: 1, b: { x: [1, 2], y: "z" }, c: false };
+  assert.deepEqual(settingsDrift(starter, { ...starter, extra: true }), []);
+  // Object keys in another order are the same value.
+  assert.deepEqual(settingsDrift(starter, { c: false, b: { y: "z", x: [1, 2] }, a: 1 }), []);
+  assert.deepEqual(settingsDrift(starter, { a: 2, b: { x: [2, 1], y: "z" } }), [
+    { key: "a", want: 1, got: 2 },
+    { key: "b", want: { x: [1, 2], y: "z" }, got: { x: [2, 1], y: "z" } },
+    { key: "c", want: false, got: undefined },
+  ]);
+});
+
+test("the settings check compares .vscode/settings.json with the starter when VS Code is absent", async () => {
+  const drifted = { ...STARTER, "editor.fontLigatures": true, "editor.tabSize": 4 };
+  delete drifted["workbench.colorTheme"];
+  const cases = [
+    [{ ".vscode/settings.json": STARTER_TEXT }, "pass", /All 9 starter settings match in \.vscode\/settings\.json/],
+    [
+      { ".vscode/settings.json": `// edited\n${JSON.stringify(drifted, null, 2)}` },
+      "warn",
+      /2 of 9 starter settings differ in \.vscode\/settings\.json: editor\.fontLigatures is true \(starter: false\); workbench\.colorTheme is not set \(starter: "M3L Dark"\)\./,
+    ],
+    [{ ".vscode/settings.json": "{" }, "fail", /\.vscode\/settings\.json is not valid JSON/],
+    [{ ".vscode/settings.json": "[]" }, "fail", /is not a JSON object of settings/],
+    [{}, "skip", /No \.vscode\/settings\.json, and VS Code's settings cannot be read here/],
+  ];
+  for (const [files, status, message] of cases) {
+    const root = repo(files);
+    try {
+      const [r] = await runChecks({ root }, { only: ["settings"] });
+      assert.equal(r.status, status, r.message);
+      assert.match(r.message, message);
+      if (status !== "skip") assert.equal(r.file, ".vscode/settings.json");
+      if (status === "warn") assert.match(r.hint, /editor\/vscode\/settings\.json/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test("the settings check compares VS Code's effective settings with the starter in the editor", async () => {
+  const root = repo({ ".vscode/settings.json": STARTER_TEXT });
+  try {
+    const asked = [];
+    const effective = (values) => async (keys) => {
+      asked.push(keys);
+      return values;
+    };
+    let [r] = await runChecks({ root, effectiveSettings: effective({ ...STARTER }) }, { only: ["settings"] });
+    assert.equal(r.status, "pass");
+    assert.match(r.message, /match in VS Code's settings for this folder/);
+    assert.deepEqual(asked[0], Object.keys(STARTER));
+
+    // The repository's file matches, but the editor uses other values: a user,
+    // profile or folder setting, or an extension that is not installed.
+    const many = Object.fromEntries(Object.keys(STARTER).map((k) => [k, undefined]));
+    [r] = await runChecks({ root, effectiveSettings: effective(many) }, { only: ["settings"] });
+    assert.equal(r.status, "warn");
+    assert.match(r.message, /^9 of 9 starter settings differ in VS Code's settings for this folder: editor\.fontFamily is not set/);
+    assert.match(r.message, /; and 4 more\.$/);
+    assert.equal(r.file, ".vscode/settings.json");
+
+    [r] = await runChecks({ root, effectiveSettings: effective(["nope"]) }, { only: ["settings"] });
+    assert.equal(r.status, "skip");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+  // With no settings file, the result sits on the folder, not on a file.
+  const bare = repo({});
+  try {
+    const long = { ...STARTER, "editor.fontFamily": "x".repeat(80) };
+    const [r] = await runChecks({ root: bare, effectiveSettings: async () => long }, { only: ["settings"] });
+    assert.equal(r.status, "warn");
+    assert.equal(r.file, undefined);
+    assert.match(r.message, /editor\.fontFamily is "x{56}\.\.\. \(starter:/);
+  } finally {
+    rmSync(bare, { recursive: true, force: true });
+  }
+});
+
 test("the design check verifies the vendored copy against SHA256SUMS", async () => {
   const body = "tokens\n";
   const sum = createHash("sha256").update(body).digest("hex");
@@ -233,7 +324,7 @@ test("nothing to read means skip, and an unknown check id throws", async () => {
     const results = await runChecks({ root, run: fakeRun({}) }, { skip: ["signing"] });
     assert.deepEqual(
       results.map((r) => r.status),
-      ["skip", "skip", "skip", "skip", "skip"],
+      ["skip", "skip", "skip", "skip", "skip", "skip"],
     );
     await assert.rejects(runChecks({ root }, { only: ["nope"] }), /Unknown check "nope"/);
   } finally {
@@ -317,6 +408,18 @@ test("the CLI exits 1 on a failed check and 2 on a bad argument", () => {
       bad = error.status;
     }
     assert.equal(bad, 2);
+
+    // A settings drift is a warning: reported, exit status 0.
+    const drifted = repo({ ".vscode/settings.json": JSON.stringify({ ...STARTER, "files.eol": "\r\n" }) });
+    try {
+      const out = execFileSync(process.execPath, [cli, "--only", "settings", "--json", drifted], { encoding: "utf8" });
+      const report = JSON.parse(out);
+      assert.equal(report.ok, true);
+      assert.equal(report.results[0].status, "warn");
+      assert.match(report.results[0].message, /files\.eol is "\\r\\n" \(starter: "\\n"\)/);
+    } finally {
+      rmSync(drifted, { recursive: true, force: true });
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

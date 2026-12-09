@@ -4,7 +4,8 @@
 /**
  * Property-based fuzz tests with fast-check, over the Doctor's code that reads
  * files a repository author controls: `mise.toml`, `mise.lock`,
- * `.vscode/extensions.json` (JSON with comments), `.editorconfig`,
+ * `.vscode/extensions.json` and `.vscode/settings.json` (JSON with comments),
+ * `.editorconfig`,
  * `design/SHA256SUMS`, and the output of `mise` and `git`. The Doctor runs in
  * the editor and in CI on whatever repository is open, so these inputs are
  * not trusted to be well formed.
@@ -29,7 +30,7 @@ import { describe, it } from "node:test";
 import fc from "fast-check";
 import checks from "../../extension/lib/checks.cjs";
 
-const { CHECKS, compareVersions, parseJsonc, parseMiseLock, parseMiseToml, runChecks } = checks;
+const { CHECKS, compareVersions, parseJsonc, parseMiseLock, parseMiseToml, runChecks, settingsDrift } = checks;
 
 const RUNS = { numRuns: 300 };
 const STATUSES = new Set(["pass", "warn", "fail", "skip"]);
@@ -220,6 +221,37 @@ const commandOutput = fc.oneof(
   fc.string({ maxLength: 60 }),
 );
 
+describe("settingsDrift: the settings comparison", () => {
+  const settings = fc.dictionary(fc.string({ maxLength: 12 }), jsonValue, { maxKeys: 6 });
+
+  it("finds no drift between settings and themselves, or a superset of them", () => {
+    fc.assert(
+      fc.property(settings, settings, (starter, extra) => {
+        assert.deepEqual(settingsDrift(starter, starter), []);
+        assert.deepEqual(settingsDrift(starter, { ...extra, ...starter }), []);
+      }),
+      RUNS,
+    );
+  });
+
+  it("reports exactly the starter keys whose value changed or went missing", () => {
+    fc.assert(
+      fc.property(settings, fc.func(fc.oneof(fc.constant("keep"), fc.constant("drop"), fc.constant("change"))), (starter, pick) => {
+        const actual = {};
+        const expected = [];
+        for (const [key, value] of Object.entries(starter)) {
+          const what = pick(key);
+          if (what === "keep") actual[key] = value;
+          else if (what === "change") actual[key] = { changed: value };
+          if (what !== "keep") expected.push(key);
+        }
+        assert.deepEqual(settingsDrift(starter, actual).map((d) => d.key), expected);
+      }),
+      RUNS,
+    );
+  });
+});
+
 describe("runChecks: every check answers on any repository and any command output", () => {
   const fileText = anyText(['"', "[", "]", "{", "}", "=", "#", "\n", " ", ",", "/", "*", "a", "1"]);
   const repoFiles = fc.record(
@@ -227,6 +259,7 @@ describe("runChecks: every check answers on any repository and any command outpu
       "mise.toml": fc.oneof(fileText, tools.map((t) => `[tools]\n${Object.entries(t).map(([k, v]) => `"${k}" = "${v}"`).join("\n")}\n`)),
       "mise.lock": fileText,
       ".vscode/extensions.json": fc.oneof(fileText, fc.jsonValue().map((v) => JSON.stringify(v))),
+      ".vscode/settings.json": fc.oneof(fileText, fc.jsonValue().map((v) => JSON.stringify(v))),
       ".editorconfig": fileText,
       "design/SHA256SUMS": fc.oneof(
         fileText,
@@ -246,10 +279,12 @@ describe("runChecks: every check answers on any repository and any command outpu
     "git config --get gpg.format": commandOutput,
   });
   const installed = fc.option(fc.array(fc.string({ maxLength: 20 }), { maxLength: 4 }), { nil: null });
+  // What VS Code answers for the settings: nothing, or any JSON value.
+  const effective = fc.option(fc.jsonValue(), { nil: null });
 
   it("returns one well-formed result per check, and no check throws", async () => {
     await fc.assert(
-      fc.asyncProperty(repoFiles, outputs, installed, async (files, table, extensions) => {
+      fc.asyncProperty(repoFiles, outputs, installed, effective, async (files, table, extensions, settings) => {
         const root = mkdtempSync(join(tmpdir(), "m3l-doctor-fuzz-"));
         try {
           for (const [path, text] of Object.entries(files)) {
@@ -263,7 +298,12 @@ describe("runChecks: every check answers on any repository and any command outpu
               ? { ok: false, stdout: "", stderr: "not found" }
               : { ok: true, stdout: out, stderr: "" };
           };
-          const results = await runChecks({ root, run, installedExtensions: async () => extensions });
+          const results = await runChecks({
+            root,
+            run,
+            installedExtensions: async () => extensions,
+            effectiveSettings: async () => settings,
+          });
           assert.deepEqual(results.map((r) => r.id), CHECKS.map((c) => c.id));
           for (const r of results) {
             assert.ok(STATUSES.has(r.status), `${r.id}: status ${r.status}`);

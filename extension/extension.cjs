@@ -46,7 +46,14 @@ function activate(context) {
       for (const folder of folders) {
         if (folder.uri.scheme !== "file") continue;
         const root = folder.uri.fsPath;
-        const results = await runChecks({ root, installedExtensions });
+        // The value VS Code uses for each key in this folder, after user,
+        // profile, workspace and folder settings. A key no installed extension
+        // declares reads as undefined, which the check reports as not set.
+        const effectiveSettings = async (keys) => {
+          const config = vscode.workspace.getConfiguration(undefined, folder.uri);
+          return Object.fromEntries(keys.map((key) => [key, config.get(key)]));
+        };
+        const results = await runChecks({ root, installedExtensions, effectiveSettings });
         all.push(...results);
         const p = plan(results);
         output.appendLine(`M3L Doctor: ${root}`);
@@ -89,6 +96,7 @@ function activate(context) {
     vscode.commands.registerCommand("m3l.doctor", () => doctor({ reveal: true })),
     vscode.extensions.onDidChange(() => doctor()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => doctor()),
+    vscode.workspace.onDidChangeConfiguration(() => doctor()),
   );
 
   // Run again when a file the checks read changes.
@@ -97,6 +105,7 @@ function activate(context) {
     "mise.lock",
     ".editorconfig",
     ".vscode/extensions.json",
+    ".vscode/settings.json",
     "editor/vscode/extensions.json",
     "design/SHA256SUMS",
   ]) {

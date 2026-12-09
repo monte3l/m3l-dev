@@ -7,6 +7,8 @@
  * - a starter is missing, is not valid JSON, or has the wrong shape;
  * - a recommendation is not a `publisher.name` extension id, or is listed twice;
  * - `.vscode/extensions.json` or `.vscode/settings.json` differs from its starter;
+ * - the Doctor's copy of the settings starter, `extension/starter/settings.json`,
+ *   differs from it;
  * - the `m3l` extension pack does not list exactly the recommended extensions,
  *   is not at the Doctor's version, or lacks the README or LICENSE it ships;
  * - `editor/m3l.code-profile` is not the profile built from the starters;
@@ -15,12 +17,12 @@
  *   surface colour of `design/tokens.css` (tracker: M3L-230).
  *
  * Run with `--write` to rebuild `editor/m3l.code-profile`, the `.vscode/`
- * copies and the icon and brand licence copies, then run it again without the
- * flag.
+ * copies, the Doctor's copy of the settings starter and the icon and brand
+ * licence copies, then run it again without the flag.
  */
 import process from "node:process";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseJsonFlag, createReporter, repoRoot } from "./lib/report.mjs";
 
@@ -35,6 +37,8 @@ const PROFILE_NAME = "m3l";
 const COPIES = [
   [EXTENSIONS, ".vscode/extensions.json"],
   [SETTINGS, ".vscode/settings.json"],
+  // The Doctor ships this copy and compares a machine's settings with it.
+  [SETTINGS, "extension/starter/settings.json"],
 ];
 // The MONTE3L app icon and its licence notice, from the vendored m3l-design
 // copy. A re-sync of `design/` that changes them makes the copies in each
@@ -160,7 +164,10 @@ export function check(root, reporter, { write = false } = {}) {
     if (!existsSync(sourcePath)) continue;
     const sourceText = readFileSync(sourcePath, "utf8");
     const copyPath = join(root, copy);
-    if (write) writeFileSync(copyPath, sourceText);
+    if (write) {
+      mkdirSync(dirname(copyPath), { recursive: true });
+      writeFileSync(copyPath, sourceText);
+    }
     if (!existsSync(copyPath)) {
       reporter.fail(`${copy} is missing; run \`node bin/check-editor-files.mjs --write\``);
     } else if (readFileSync(copyPath, "utf8") !== sourceText) {

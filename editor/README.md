@@ -12,9 +12,10 @@ as its own `.vscode/`.
 | `m3l.code-profile` | A VS Code profile built from the two files above, for setting up a whole editor rather than one folder. |
 | `extension-pack/` | The `monte3l.m3l` extension pack, which installs the recommended extensions in one step. |
 
-The two starters are the source. `.vscode/`, the profile and the pack's list
-are derived from them, and the `Editor files` lane of the `verify` workflow
-fails when they drift apart.
+The two starters are the source. `.vscode/`, the profile, the pack's list and
+the Doctor's copy of the settings in `extension/starter/` are derived from
+them, and the `Editor files` lane of the `verify` workflow fails when they
+drift apart.
 
 ## The recommended extensions
 
