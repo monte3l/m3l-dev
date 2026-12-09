@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/monte3l/m3l-dev/compare/v1.3.0...v1.4.0) (2026-12-09)
+
+
+### Features
+
+* **doctor:** offer to apply all or chosen starter settings ([#62](https://github.com/monte3l/m3l-dev/issues/62)) ([87aed5a](https://github.com/monte3l/m3l-dev/commit/87aed5a0cc9d685385220e52e657dcc03d48a618))
+
 ## [1.3.0](https://github.com/monte3l/m3l-dev/compare/v1.2.2...v1.3.0) (2026-12-09)
 
 
