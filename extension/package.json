@@ -1,5 +1,5 @@
 {
-  "name": "m3l-doctor",
+  "name": "m3l-dev-doctor",
   "displayName": "M3L Doctor",
   "description": "Checks this machine against a monte3l repository's toolchain and editor baseline, and only reports.",
   "version": "1.2.0",

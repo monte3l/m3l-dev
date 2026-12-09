@@ -10,7 +10,7 @@ as its own `.vscode/`.
 | `vscode/extensions.json` | The recommended extensions. VS Code offers to install them when a folder opens. |
 | `vscode/settings.json` | The shared workspace settings: the font, the colour theme, no ligatures, trailing whitespace shown, LF line ends. |
 | `m3l.code-profile` | A VS Code profile built from the two files above, for setting up a whole editor rather than one folder. |
-| `extension-pack/` | The `monte3l.m3l` extension pack, which installs the recommended extensions in one step. |
+| `extension-pack/` | The `monte3l.m3l-dev` extension pack, which installs the recommended extensions in one step. |
 
 The two starters are the source. `.vscode/`, the profile, the pack's list and
 the Doctor's copy of the settings in `extension/starter/` are derived from
@@ -59,8 +59,10 @@ Extensions view. They fall back to their default theme until it is there.
 ## The extension pack
 
 `extension-pack/package.json` is an extension pack manifest with the id
-`monte3l.m3l`. It is not published to the Visual Studio Marketplace or Open
-VSX yet, so the profile and `extensions.json` list each extension on its own.
+`monte3l.m3l-dev`. Releases up to 1.2.0 used `monte3l.m3l`, an id the
+Marketplace no longer accepts. It is not published to the Visual Studio
+Marketplace or Open VSX yet, so the profile and `extensions.json` list each
+extension on its own.
 It is released with the Doctor extension, at the same version: release-please
 bumps both, and the `Editor files` lane fails when the two versions differ or
 the pack's `README.md` or `LICENSE` is missing. The Marketplace shows it as
@@ -71,7 +73,7 @@ Marketplace page. The release workflow packages it next to the Doctor,
 attaches the `.vsix` to each GitHub release and sends it to both stores once
 publishing is turned on.
 
-Until it is in the stores, download `m3l-<version>.vsix` from a release, or
+Until it is in the stores, download `m3l-dev-<version>.vsix` from a release, or
 package it with `npx @vscode/vsce package` in that folder, and install it with
 `code --install-extension` on the file. Installing the `.vsix` has not been
 tried yet.
