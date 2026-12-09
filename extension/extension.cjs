@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * The M3L Doctor extension: runs the checks in lib/checks.cjs for each
+ * The M3L Dev Doctor extension: runs the checks in lib/checks.cjs for each
  * workspace folder and shows them in the status bar, the Problems view and
- * the "M3L Doctor" output channel. It only reports: it never installs,
+ * the "M3L Dev Doctor" output channel. It only reports: it never installs,
  * edits or fixes anything.
  */
 "use strict";
@@ -17,10 +17,10 @@ const { plan } = require("./lib/present.cjs");
 /** @param {vscode.ExtensionContext} context */
 function activate(context) {
   const diagnostics = vscode.languages.createDiagnosticCollection("m3l-doctor");
-  const output = vscode.window.createOutputChannel("M3L Doctor");
+  const output = vscode.window.createOutputChannel("M3L Dev Doctor");
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
   status.command = "m3l.doctor";
-  status.name = "M3L Doctor";
+  status.name = "M3L Dev Doctor";
   context.subscriptions.push(diagnostics, output, status);
 
   const SEVERITY = {
@@ -56,7 +56,7 @@ function activate(context) {
         const results = await runChecks({ root, installedExtensions, effectiveSettings });
         all.push(...results);
         const p = plan(results);
-        output.appendLine(`M3L Doctor: ${root}`);
+        output.appendLine(`M3L Dev Doctor: ${root}`);
         for (const line of p.lines) output.appendLine(line);
         output.appendLine("");
         const byFile = new Map();
@@ -69,7 +69,7 @@ function activate(context) {
             d.message,
             SEVERITY[d.severity],
           );
-          diagnostic.source = "M3L Doctor";
+          diagnostic.source = "M3L Dev Doctor";
           diagnostic.code = d.code;
           byFile.get(key).items.push(diagnostic);
         }
@@ -78,7 +78,7 @@ function activate(context) {
       const counts = summarize(all);
       const s = plan(all).status;
       status.text = s.text;
-      status.tooltip = `M3L Doctor: ${counts.pass} passed, ${counts.warn} warned, ${counts.fail} failed, ${counts.skip} skipped. Click to run again.`;
+      status.tooltip = `M3L Dev Doctor: ${counts.pass} passed, ${counts.warn} warned, ${counts.fail} failed, ${counts.skip} skipped. Click to run again.`;
       status.backgroundColor =
         counts.fail > 0
           ? new vscode.ThemeColor("statusBarItem.errorBackground")

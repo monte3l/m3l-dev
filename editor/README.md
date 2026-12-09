@@ -66,7 +66,7 @@ extension on its own.
 It is released with the Doctor extension, at the same version: release-please
 bumps both, and the `Editor files` lane fails when the two versions differ or
 the pack's `README.md` or `LICENSE` is missing. The Marketplace shows it as
-M3L, with the MONTE3L icon: `icon.png` and `BRAND-LICENSE.md` are copies of
+M3L Dev, with the MONTE3L icon: `icon.png` and `BRAND-LICENSE.md` are copies of
 the files in `design/source/brand/`, and the same lane fails when they differ
 (`node bin/check-editor-files.mjs --write` copies them again). `README.md` is the pack's
 Marketplace page. The release workflow packages it next to the Doctor,
