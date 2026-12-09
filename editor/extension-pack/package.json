@@ -2,7 +2,7 @@
   "name": "m3l-dev",
   "displayName": "M3L Dev",
   "description": "The VS Code extensions every monte3l project recommends, installed together.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "publisher": "monte3l",
   "private": true,
   "license": "MIT",
