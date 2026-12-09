@@ -9,10 +9,14 @@
  * - `.vscode/extensions.json` or `.vscode/settings.json` differs from its starter;
  * - the `m3l` extension pack does not list exactly the recommended extensions,
  *   is not at the Doctor's version, or lacks the README or LICENSE it ships;
- * - `editor/m3l.code-profile` is not the profile built from the starters.
+ * - `editor/m3l.code-profile` is not the profile built from the starters;
+ * - the Doctor or the pack does not ship the MONTE3L icon and the brand
+ *   licence copied from `design/`, or its gallery banner is not the dark
+ *   surface colour of `design/tokens.css` (tracker: M3L-230).
  *
- * Run with `--write` to rebuild `editor/m3l.code-profile` and the `.vscode/`
- * copies from the starters, then run it again without the flag.
+ * Run with `--write` to rebuild `editor/m3l.code-profile`, the `.vscode/`
+ * copies and the icon and brand licence copies, then run it again without the
+ * flag.
  */
 import process from "node:process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -32,6 +36,23 @@ const COPIES = [
   [EXTENSIONS, ".vscode/extensions.json"],
   [SETTINGS, ".vscode/settings.json"],
 ];
+// The MONTE3L app icon and its licence notice, from the vendored m3l-design
+// copy. A re-sync of `design/` that changes them makes the copies in each
+// extension differ, and `--write` copies them again.
+const ICON_SOURCE = "design/source/brand/favicon/icon-512.png";
+const BRAND_LICENSE_SOURCE = "design/source/brand/LICENSE.md";
+const ICON_NAME = "icon.png";
+// vsce takes a file named LICENSE, LICENSE.md or LICENSE.txt as the
+// extension's licence, so the brand notice needs a name outside that pattern.
+const BRAND_LICENSE_NAME = "BRAND-LICENSE.md";
+// The smallest icon side, in pixels, that the extension manifest reference accepts.
+const MIN_ICON_SIZE = 128;
+const TOKENS = "design/tokens.css";
+const DARK_BLOCK = '[data-theme="dark"] {';
+const BRANDED = [
+  ["extension", DOCTOR],
+  [PACK_DIR, PACK],
+];
 const EXTENSION_ID = /^[A-Za-z0-9][A-Za-z0-9-]*\.[A-Za-z0-9][A-Za-z0-9-]*$/;
 
 /**
@@ -46,6 +67,38 @@ export function buildProfile(settingsText, ids) {
     extensions: JSON.stringify(ids.map((id) => ({ identifier: { id } }))),
   };
   return `${JSON.stringify(profile, null, 2)}\n`;
+}
+
+/**
+ * Reads the width and height from a PNG file's IHDR chunk.
+ *
+ * @param {Uint8Array} bytes - the whole file.
+ * @returns {{ width: number, height: number }}
+ * @throws {TypeError} when the bytes do not start with a PNG signature and an IHDR chunk.
+ */
+export function pngSize(bytes) {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 24 || signature.some((byte, i) => bytes[i] !== byte)) {
+    throw new TypeError("not a PNG file: the signature is missing");
+  }
+  if (String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR") {
+    throw new TypeError("not a PNG file: the first chunk is not IHDR");
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { width: view.getUint32(16), height: view.getUint32(20) };
+}
+
+/** The `--color-surface-default` declared directly in the dark theme's block, or undefined. */
+export function darkSurface(css) {
+  const lines = css.split("\n");
+  const start = lines.indexOf(DARK_BLOCK);
+  if (start === -1) return undefined;
+  for (const line of lines.slice(start + 1)) {
+    if (line.startsWith("}")) break;
+    const match = /^\s*--color-surface-default:\s*([^;]+);/.exec(line);
+    if (match) return match[1].trim();
+  }
+  return undefined;
 }
 
 /** Parses a file as JSON, reporting a failure and returning null if it cannot. */
@@ -162,6 +215,62 @@ export function check(root, reporter, { write = false } = {}) {
       reporter.fail(`${PROFILE} is not built from the starters; run \`node bin/check-editor-files.mjs --write\``);
     } else {
       reporter.ok(`${PROFILE} is built from the starters`);
+    }
+  }
+
+  checkBrand(root, reporter, write);
+}
+
+/** Checks that each extension ships the icon, the brand licence and a dark banner. */
+function checkBrand(root, reporter, write) {
+  const missing = [ICON_SOURCE, BRAND_LICENSE_SOURCE].filter((path) => !existsSync(join(root, path)));
+  if (missing.length > 0) {
+    for (const path of missing) reporter.fail(`${path} is missing; re-sync design/ from m3l-design`);
+    return;
+  }
+  const icon = readFileSync(join(root, ICON_SOURCE));
+  try {
+    const { width, height } = pngSize(icon);
+    if (width !== height || width < MIN_ICON_SIZE) {
+      reporter.fail(`${ICON_SOURCE} is ${width} x ${height}; the icon must be square and at least ${MIN_ICON_SIZE} pixels`);
+    }
+  } catch (error) {
+    reporter.fail(`${ICON_SOURCE}: ${error.message}`);
+  }
+  const notice = readFileSync(join(root, BRAND_LICENSE_SOURCE));
+  const tokens = join(root, TOKENS);
+  const surface = existsSync(tokens) ? darkSurface(readFileSync(tokens, "utf8")) : undefined;
+  if (!surface) reporter.fail(`${TOKENS} has no --color-surface-default in its ${DARK_BLOCK} block`);
+
+  for (const [dir, manifestPath] of BRANDED) {
+    for (const [source, name, bytes] of [
+      [ICON_SOURCE, ICON_NAME, icon],
+      [BRAND_LICENSE_SOURCE, BRAND_LICENSE_NAME, notice],
+    ]) {
+      const copy = `${dir}/${name}`;
+      if (write) writeFileSync(join(root, copy), bytes);
+      if (!existsSync(join(root, copy))) {
+        reporter.fail(`${copy} is missing; run \`node bin/check-editor-files.mjs --write\``);
+      } else if (!readFileSync(join(root, copy)).equals(bytes)) {
+        reporter.fail(`${copy} differs from ${source}; run \`node bin/check-editor-files.mjs --write\``);
+      } else {
+        reporter.ok(`${copy} matches ${source}`);
+      }
+    }
+    const manifest = readJson(root, manifestPath, reporter)?.value;
+    if (!manifest) continue;
+    if (manifest.icon !== ICON_NAME) reporter.fail(`${manifestPath} must name "${ICON_NAME}" as its "icon"`);
+    // With a "files" list, vsce packages only what it names.
+    if (Array.isArray(manifest.files)) {
+      for (const name of [ICON_NAME, BRAND_LICENSE_NAME]) {
+        if (!manifest.files.includes(name)) reporter.fail(`${manifestPath} "files" must list ${name}`);
+      }
+    }
+    const banner = manifest.galleryBanner;
+    if (banner?.theme !== "dark" || (surface && String(banner?.color).toLowerCase() !== surface.toLowerCase())) {
+      reporter.fail(`${manifestPath} needs a dark "galleryBanner" in the dark surface colour ${surface}`);
+    } else {
+      reporter.ok(`${manifestPath} names the icon and a dark gallery banner`);
     }
   }
 }

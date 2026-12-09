@@ -52,7 +52,7 @@ To follow what ships next, read the [roadmap](ROADMAP.md).
 Three parts fit together. **mise** pins the tools: `mise.toml` and a committed
 `mise.lock` hold exact versions and checksums, and CI installs them with
 `mise install --locked`. **Editor starters** in [`editor/`](editor/README.md), such as
-`.vscode/extensions.json` and `settings.json`, with an `m3l` extension pack, a
+`.vscode/extensions.json` and `settings.json`, with the M3L extension pack, a
 shared profile and the Atkinson Hyperlegible Mono font (`mise run fonts`), set
 up the editor the same way for everyone. The **`m3l:
 Doctor`** command compares a machine as it is against what the lock and the

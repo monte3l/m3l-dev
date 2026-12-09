@@ -1,4 +1,4 @@
-# m3l
+# M3L
 
 The VS Code extensions every monte3l project recommends, installed together.
 
@@ -16,3 +16,8 @@ The list is kept in step with the editor starters in
 fails when the two differ. The pack carries no code and no settings of its
 own, so it does not switch the colour theme. The shared settings and font are
 in the `m3l` profile in that folder.
+
+## Icon
+
+The icon is the MONTE3L logo. It is not under the MIT licence that covers the
+pack: `BRAND-LICENSE.md` in the pack gives its terms.

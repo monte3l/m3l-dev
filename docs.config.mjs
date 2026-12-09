@@ -33,6 +33,8 @@ export default {
     ...changelogExclude,
     { glob: "design/README.md", reason: "the marker of the m3l-design copy, not reader-facing" },
     { glob: "editor/extension-pack/README.md", reason: "the extension pack's Marketplace page; editor/README.md covers the pack on the site" },
+    { glob: "extension/BRAND-LICENSE.md", reason: "a copy of design/source/brand/LICENSE.md that ships with the extension's icon" },
+    { glob: "editor/extension-pack/BRAND-LICENSE.md", reason: "a copy of design/source/brand/LICENSE.md that ships with the pack's icon" },
     { glob: ".claude/**", reason: "instructions for coding agents, not reader-facing" },
     { glob: "ROADMAP.md", reason: "the maintainers' plan, tracked in the repository, not a page of the site" },
     { glob: "docs/decisions/**", reason: "decision records for maintainers, not reader-facing" },
