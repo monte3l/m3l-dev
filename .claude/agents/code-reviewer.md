@@ -76,9 +76,12 @@ on it.
   `process.argv[1]` is a decoded path, so it also never matches on a path with
   spaces or non-ASCII characters. Inline the helper: every hook carries its own copy of this guard block,
   so each one stays an independent entrypoint.
-- **`m3l: Doctor` only reports.** Any change that lets the extension or its CLI
-  edit a file, run a fixer or write outside its own state breaks the contract in
-  `docs/design.md` and `SECURITY.md`: a Must-fix, whatever the commit says.
+- **`m3l: Doctor` only reports.** The one exception is `m3l: Apply Recommended
+  Settings` (decision 0004): it writes starter settings only after the person
+  picks a target and the keys. Any other change that lets the extension or its
+  CLI edit a file, run a fixer, write without that choice or write outside its
+  own state breaks the contract in `docs/design.md` and `SECURITY.md`: a
+  Must-fix, whatever the commit says.
 - A change to what a hook blocks or allows, or to a check's output, is a
   behaviour change: check the Conventional Commit type matches it.
 - Doc comments on exported symbols.

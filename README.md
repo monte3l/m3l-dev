@@ -59,7 +59,9 @@ up the editor the same way for everyone. The **`m3l:
 Doctor`** command compares a machine as it is against what the lock and the
 starters say: the live tools against `mise.lock`, git commit signing, the
 recommended extensions, `.editorconfig` and the m3l-design version. It shows
-the results in the status bar and the Problems view, and it only reports.
+the results in the status bar and the Problems view. It changes nothing on its
+own: **m3l: Apply Recommended Settings** writes the starter settings you pick,
+to user or folder settings as you choose.
 
 The extension and the CLI, `node bin/m3l-doctor.mjs`, run the same checks from
 one module, so CI and the editor agree. The `Doctor` lane of `verify` runs the

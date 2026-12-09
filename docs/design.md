@@ -29,7 +29,7 @@ Tool versions were pinned in three places by hand, and the repository had no `.v
 
 ## Approach
 
-Three parts fit together. mise pins the tools: `mise.toml` and a committed `mise.lock` hold exact versions and checksums, and CI installs them with `mise install --locked`. Editor starters in `editor/` (`.vscode/extensions.json` and `settings.json`), the M3L extension pack, a shared VS Code profile and the Atkinson Hyperlegible Mono font, installed by `mise run fonts`, set up the editor the same way for everyone. The profile and the starters also set the M3L Dark colour theme from m3l-themes. The `m3l: Doctor` command compares a machine as it is with what the lock and the starters say: the live tools against `mise.lock`, git commit signing, the recommended extensions, the editor settings, `.editorconfig` and the m3l-design version. It shows the results in the status bar and the Problems view and only reports.
+Three parts fit together. mise pins the tools: `mise.toml` and a committed `mise.lock` hold exact versions and checksums, and CI installs them with `mise install --locked`. Editor starters in `editor/` (`.vscode/extensions.json` and `settings.json`), the M3L extension pack, a shared VS Code profile and the Atkinson Hyperlegible Mono font, installed by `mise run fonts`, set up the editor the same way for everyone. The profile and the starters also set the M3L Dark colour theme from m3l-themes. The `m3l: Doctor` command compares a machine as it is with what the lock and the starters say: the live tools against `mise.lock`, git commit signing, the recommended extensions, the editor settings, `.editorconfig` and the m3l-design version. It shows the results in the status bar and the Problems view. Its one change is to apply the starter settings a person picks ([decision 0004](decisions/0004-doctor-applies-settings-on-request.md)).
 
 The extension and a CLI run the same checks, so CI and the editor agree. The checks live in one dependency-free module, `extension/lib/checks.cjs`, that both load ([decision 0002](decisions/0002-doctor-checks-live-in-one-module.md)). The tool pin is [decision 0001](decisions/0001-mise-is-the-only-tool-pin.md).
 
@@ -38,4 +38,4 @@ An optional dev container in `.devcontainer/` adds only the mise feature, so a c
 ## Open questions
 
 - **Does a Brewfile cover GUI apps, or stay personal?** Not decided.
-- **Does Doctor ever get a fix mode?** Not verified as wanted. It reports only for now. If one is added, it would need a person's approval before any change.
+- **Does Doctor ever get a fix mode?** For settings only: the extension applies the starter settings a person picks, to the target they pick ([decision 0004](decisions/0004-doctor-applies-settings-on-request.md)). The checks and the CLI still only report.

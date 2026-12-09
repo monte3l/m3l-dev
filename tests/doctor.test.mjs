@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 //
 // Tests for the Doctor checks (extension/lib/checks.cjs), the extension's
-// presentation (extension/lib/present.cjs) and the CLI (bin/m3l-doctor.mjs).
+// presentation (extension/lib/present.cjs), its apply-settings plan
+// (extension/lib/apply.cjs) and the CLI (bin/m3l-doctor.mjs).
 // Commands are faked, so the tests need neither mise, git config nor VS Code.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,6 +14,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import checks from "../extension/lib/checks.cjs";
 import present from "../extension/lib/present.cjs";
+import apply from "../extension/lib/apply.cjs";
 import { parseArgs, formatReport } from "../bin/m3l-doctor.mjs";
 
 const { runChecks, parseJsonc, parseMiseToml, parseMiseLock, compareVersions, settingsDrift, summarize } = checks;
@@ -262,6 +264,11 @@ test("the settings check compares VS Code's effective settings with the starter 
     assert.match(r.message, /^9 of 9 starter settings differ in VS Code's settings for this folder: editor\.fontFamily is not set/);
     assert.match(r.message, /; and 4 more\.$/);
     assert.equal(r.file, ".vscode/settings.json");
+    // The warning carries every differing key, not only the five it names,
+    // so the extension can offer to apply them.
+    assert.equal(r.drift.length, 9);
+    assert.deepEqual(r.drift[0], { key: "editor.fontFamily", want: STARTER["editor.fontFamily"], got: undefined });
+    assert.match(r.hint, /m3l: Apply Recommended Settings/);
 
     [r] = await runChecks({ root, effectiveSettings: effective(["nope"]) }, { only: ["settings"] });
     assert.equal(r.status, "skip");
@@ -379,6 +386,62 @@ test("present.plan maps results to diagnostics and the status bar", () => {
   assert.equal(present.plan([results[2]]).status.text, "$(check) m3l");
   assert.equal(present.plan([results[1]]).status.text, "$(warning) m3l: 1");
   assert.deepEqual(summarize(results), { pass: 1, warn: 1, fail: 1, skip: 0 });
+});
+
+test("apply.driftOf returns the settings drift of a warning only", () => {
+  const drift = [{ key: "files.eol", want: "\n", got: "\r\n" }];
+  assert.deepEqual(apply.driftOf([{ id: "mise", status: "pass" }, { id: "settings", status: "warn", drift }]), drift);
+  assert.deepEqual(apply.driftOf([{ id: "settings", status: "pass" }]), []);
+  assert.deepEqual(apply.driftOf([{ id: "settings", status: "warn" }]), []);
+  assert.deepEqual(apply.driftOf([]), []);
+});
+
+test("apply.overridingScope finds the scope that wins over the target", () => {
+  assert.equal(apply.overridingScope(undefined, "user"), null);
+  assert.equal(apply.overridingScope({ globalValue: 1 }, "user"), null);
+  assert.equal(apply.overridingScope({ workspaceValue: 1 }, "user"), "workspace");
+  assert.equal(apply.overridingScope({ workspaceValue: 1, workspaceFolderValue: 2 }, "user"), "folder");
+  // Nothing in the inspection beats a folder setting.
+  assert.equal(apply.overridingScope({ workspaceValue: 1, workspaceFolderValue: 2 }, "folder"), null);
+});
+
+test("apply.choices picks every key a write would fix, and flags the overridden ones", () => {
+  const drift = [
+    { key: "files.eol", want: "\n", got: "\r\n" },
+    { key: "editor.fontLigatures", want: false, got: undefined },
+  ];
+  const inspections = { "files.eol": { workspaceFolderValue: "\r\n" } };
+  const user = apply.choices(drift, (k) => inspections[k], "user");
+  assert.deepEqual(
+    user.map((c) => [c.label, c.description, c.picked, c.overridden]),
+    [
+      ["files.eol", '"\\r\\n" to "\\n"', false, "folder"],
+      ["editor.fontLigatures", "not set to false", true, null],
+    ],
+  );
+  assert.match(user[0].detail, /A folder setting overrides this key/);
+  assert.equal(user[1].detail, undefined);
+  assert.deepEqual(user.map((c) => c.want), ["\n", false]);
+  const folder = apply.choices(drift, (k) => inspections[k], "folder");
+  assert.deepEqual(folder.map((c) => c.picked), [true, true]);
+});
+
+test("apply.targetChoices offers user settings first, then the folder", () => {
+  const t = apply.targetChoices("m3l-dev");
+  assert.deepEqual(t.map((c) => c.id), ["user", "folder"]);
+  assert.match(t[1].description, /^m3l-dev: \.vscode\/settings\.json/);
+});
+
+test("apply.outcome words the result and picks its severity", () => {
+  let o = apply.outcome({ applied: ["files.eol"], overridden: [], failed: [] }, "user");
+  assert.equal(o.severity, "information");
+  assert.equal(o.text, "M3L Dev Doctor: Applied 1 starter setting to user settings.");
+  o = apply.outcome({ applied: ["a", "b"], overridden: ["b"], failed: [] }, "user");
+  assert.equal(o.severity, "warning");
+  assert.match(o.text, /Applied 2 starter settings to user settings\. A workspace or folder setting still overrides b: apply it to this folder's settings instead\./);
+  o = apply.outcome({ applied: [], overridden: ["a", "b"], failed: [{ key: "c", error: "nope" }] }, "folder");
+  assert.equal(o.severity, "error");
+  assert.match(o.text, /Applied no setting\. .*overrides a, b: apply them .* Could not write c \(nope\)\./);
 });
 
 test("the CLI parses its arguments and formats a report", () => {

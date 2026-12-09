@@ -14,3 +14,4 @@ says so, and the old one is marked superseded with a link forward.
 | [0001](0001-mise-is-the-only-tool-pin.md) | accepted | `mise.toml` and `mise.lock` are the only tool pin, and `.node-version` is deleted |
 | [0002](0002-doctor-checks-live-in-one-module.md) | proposed | The Doctor checks live in one dependency-free module that the extension and the CLI both load |
 | [0003](0003-dev-container-per-repository.md) | proposed | The optional dev container is per repository, adds only the mise feature and locks it, so `mise.lock` stays the only tool pin |
+| [0004](0004-doctor-applies-settings-on-request.md) | proposed | The Doctor extension writes starter settings only when a person picks them and a target; the checks and the CLI stay read-only |

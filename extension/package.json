@@ -1,7 +1,7 @@
 {
   "name": "m3l-dev-doctor",
   "displayName": "M3L Dev Doctor",
-  "description": "Checks this machine against a monte3l repository's toolchain and editor baseline, and only reports.",
+  "description": "Checks this machine against a monte3l repository's toolchain and editor baseline, and applies the recommended editor settings only when you ask.",
   "version": "1.3.0",
   "publisher": "monte3l",
   "license": "MIT",
@@ -53,6 +53,11 @@
       {
         "command": "m3l.doctor",
         "title": "Doctor",
+        "category": "m3l"
+      },
+      {
+        "command": "m3l.applySettings",
+        "title": "Apply Recommended Settings",
         "category": "m3l"
       }
     ]

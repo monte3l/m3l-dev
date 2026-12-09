@@ -1,8 +1,9 @@
 # M3L Dev Doctor
 
 M3L Dev Doctor checks a machine against a monte3l repository's toolchain and editor
-baseline, and tells you where it differs. It only reports. It never installs,
-edits or fixes anything, so you decide what to change.
+baseline, and tells you where it differs. The checks only report. The one thing
+it can change is your editor settings, and only when you ask: it then writes
+the starter values you pick, to the place you pick. It never installs anything.
 
 The same checks run in two places: the `m3l: Doctor` command in VS Code, and
 the `bin/m3l-doctor.mjs` CLI that CI runs. Both read the code in
@@ -38,7 +39,8 @@ settings, so it also finds a setting that `.vscode/settings.json` sets but a
 folder setting overrides. The CLI cannot read VS Code's settings, so it
 compares the repository's `.vscode/settings.json` instead, and skips when there
 is none. A setting the starter does not name is the repository's own choice and
-is not reported. A difference is a warning, not a failure.
+is not reported. A difference is a warning, not a failure. In VS Code you can
+apply the starter values, as the next section shows.
 
 ## Use it in VS Code
 
@@ -82,6 +84,34 @@ npx @vscode/vsce package --no-dependencies --out m3l-dev-doctor.vsix
 code --install-extension m3l-dev-doctor.vsix
 ```
 
+## Apply the recommended settings
+
+When the `settings` check finds differences, **m3l: Doctor** offers to fix
+them: **Apply All...** or **Choose...**. **m3l: Apply Recommended Settings** in
+the Command Palette does the same at any time. Nothing is written until you
+answer each step, and Escape at any step writes nothing.
+
+1. With several workspace folders that differ, pick the folder.
+2. Pick where the starter values go:
+
+   | Target | Writes to | Use it when |
+   | --- | --- | --- |
+   | **User settings** | Your user settings in the active profile | You want the m3l values in every folder you open. This is the first choice. |
+   | **This folder's settings** | The folder's `.vscode/settings.json` | The repository should carry the values. The file is usually committed, so the change shows in `git status`. |
+
+3. With **Choose...** or the command, pick the settings. Each line shows the
+   value in use and the starter value.
+
+VS Code uses the most specific value: a folder setting wins over a workspace
+setting, which wins over a user setting. A user value has no effect on a key
+that a workspace or folder setting already names. The list marks those keys
+and leaves them unpicked, and the message after applying names any that still
+differ, so apply them to this folder's settings instead. The Doctor runs again
+after the write. Undo a change in the Settings editor.
+
+The CLI cannot apply settings: it only reports. With `--json`, a settings
+warning also carries `drift`, a list of `{ key, want, got }`.
+
 ## Icon
 
 The icon is the MONTE3L logo. It is not under the MIT licence that covers the
@@ -104,13 +134,15 @@ node bin/m3l-doctor.mjs --skip signing
 
 The exit status is 0 when nothing failed, 1 when a check failed and 2 for a
 bad argument. `--json` prints `{ ok, root, results }`, where each result has
-`id`, `title`, `status`, `message` and, when there is one, `file` and `hint`.
+`id`, `title`, `status`, `message` and, when there is one, `file`, `hint` and `drift`.
 
 ## What it does not do
 
-- **Fix anything.** A fix mode is an open question in
-  [`docs/design.md`](https://github.com/monte3l/m3l-dev/blob/main/docs/design.md),
-  and would need a person's approval before any change.
+- **Fix anything but settings.** It does not install mise or tools, change git
+  config, install extensions or re-sync m3l-design. Settings are the one
+  exception, and only on request, as
+  [decision 0004](https://github.com/monte3l/m3l-dev/blob/main/docs/decisions/0004-doctor-applies-settings-on-request.md)
+  records.
 - **Compare the m3l-design copy with the newest release.** It checks that the
   copy is intact and names its version. Finding the newest release needs the
   network, and the checks stay offline.
