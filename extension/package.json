@@ -29,6 +29,15 @@
     "workspace"
   ],
   "main": "./extension.cjs",
+  "files": [
+    "extension.cjs",
+    "lib/",
+    "starter/",
+    "README.md",
+    "LICENSE",
+    "icon.png",
+    "BRAND-LICENSE.md"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false
