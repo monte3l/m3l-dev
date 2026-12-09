@@ -9,10 +9,13 @@
  * a context and returns one result:
  *
  *   { id, title, status: "pass" | "warn" | "fail" | "skip", message,
- *     file?, hint? }
+ *     file?, hint?, drift? }
  *
  * `file` is the repository file that states what was expected, relative to
  * the root. The extension uses it to place the result in the Problems view.
+ * `drift` is on a settings warning only: the starter keys that differ, as
+ * `{ key, want, got }`, so the extension can offer to apply them. The check
+ * itself never writes them.
  *
  * The context holds `root` (the repository folder), `run(cmd, args)` (runs a
  * command, resolves `{ ok, stdout, stderr }`, never rejects),
@@ -418,7 +421,8 @@ const CHECKS = [
           `${drift.length} of ${keys.length} starter settings differ in ${source}: ${listed}${more}.`,
           {
             ...where,
-            hint: "Copy editor/vscode/settings.json from m3l-dev into .vscode/settings.json, or use the m3l profile.",
+            hint: "In VS Code, run m3l: Apply Recommended Settings. Elsewhere, copy editor/vscode/settings.json from m3l-dev into .vscode/settings.json, or use the m3l profile.",
+            drift,
           },
         );
       }
@@ -556,5 +560,6 @@ module.exports = {
   runChecks,
   runCommand,
   settingsDrift,
+  shown,
   summarize,
 };

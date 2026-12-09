@@ -34,7 +34,8 @@ of its own, listed in the `needs` of the `verify` job.
 The checks live once, in `extension/lib/checks.cjs` (see decision 0002). The VS Code
 extension (`extension/extension.cjs`) and the CLI (`bin/m3l-doctor.mjs`) only load them.
 Keep both files free of dependencies and of a build step, keep `vscode` out of `extension/lib/`,
-and keep every check read-only. A new check goes in `CHECKS`, in the table in
+and keep every check read-only. The one write is the extension's `m3l: Apply Recommended
+Settings` command (decision 0004), planned in `extension/lib/apply.cjs`. A new check goes in `CHECKS`, in the table in
 `extension/README.md` and in `tests/doctor.test.mjs`.
 
 ## Conventions

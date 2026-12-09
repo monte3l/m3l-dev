@@ -41,7 +41,7 @@ Include the affected version, the steps to reproduce and the impact you think it
 
 How these and the other controls fit together, and what is left over, is in the [security assurance case](docs/assurance-case.md).
 
-**What it does not guarantee.** Nothing else is checked yet. In particular, the design says the Doctor command only reports and never edits files silently, but no test enforces that, so do not rely on it until one does. Nothing is published, so no release is covered.
+**What it does not guarantee.** Nothing else is checked yet. In particular, the design says the Doctor's checks only report and that the extension writes a setting only after a person picks it and a target (decision 0004), but no test drives a real VS Code window to enforce that, so do not rely on it until one does. Nothing is published, so no release is covered.
 
 ## Dependency and code-scanning findings
 

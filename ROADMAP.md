@@ -11,7 +11,7 @@ stay true until something changes are written here.
 
 ## Now
 
-The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a second machine (tracker: M3L-1). The `m3l: Doctor` checks, their CLI in `bin/m3l-doctor.mjs` and the VS Code extension in `extension/` are on main too (tracker: M3L-56), and so are the editor starters, the M3L extension pack, the shared profile and the font task in [`editor/`](editor/README.md) (tracker: M3L-55). Together they make up the first stable release, 1.0.0. Since then the Doctor also reports where the editor settings differ from the starter (tracker: M3L-227).
+The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a second machine (tracker: M3L-1). The `m3l: Doctor` checks, their CLI in `bin/m3l-doctor.mjs` and the VS Code extension in `extension/` are on main too (tracker: M3L-56), and so are the editor starters, the M3L extension pack, the shared profile and the font task in [`editor/`](editor/README.md) (tracker: M3L-55). Together they make up the first stable release, 1.0.0. Since then the Doctor also reports where the editor settings differ from the starter (tracker: M3L-227), and the extension applies the ones a person picks (tracker: M3L-233).
 
 ## Next 12 months
 
