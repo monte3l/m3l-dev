@@ -17,14 +17,14 @@ the `bin/m3l-doctor.mjs` CLI that CI runs. Both read the code in
 | `signing` | git signs commits: `commit.gpgsign` is true and `user.signingkey` is set | git config |
 | `extensions` | Every extension that `.vscode/extensions.json` recommends is installed | `.vscode/extensions.json`, else `editor/vscode/extensions.json` |
 | `settings` | Every setting in the m3l starter has the starter's value: in VS Code the value the editor uses for the folder, in the CLI the value in `.vscode/settings.json` | The Doctor's copy of `editor/vscode/settings.json`, `.vscode/settings.json` |
-| `editorconfig` | `.editorconfig` says `root = true`, and the EditorConfig extension is installed to read it | `.editorconfig` |
+| `editorconfig` | `.editorconfig` says `root = true`, so no file above the repository applies | `.editorconfig` |
 | `design` | Every file of the vendored m3l-design copy matches `design/SHA256SUMS` | `design/` |
 
 Each check ends as **pass**, **warn**, **fail** or **skip**. A check skips when
 the repository has nothing for it to read, such as a repository with no
 `design/` folder. Only a fail makes the CLI exit with status 1.
 
-The `extensions` and `editorconfig` checks need the list of installed
+The `extensions` check needs the list of installed
 extensions. The extension reads it from VS Code. The CLI runs
 `code --list-extensions`, and skips that part when `code` is not on `PATH`, as
 in CI.

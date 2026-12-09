@@ -24,10 +24,13 @@
     "Extension Packs"
   ],
   "extensionPack": [
-    "EditorConfig.EditorConfig",
-    "hverlin.mise-vscode",
     "GitHub.vscode-github-actions",
-    "monte3l.m3l-themes"
+    "monte3l.m3l-themes",
+    "monte3l.m3l-dev-doctor",
+    "davidanson.vscode-markdownlint",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "anthropic.claude-code"
   ],
   "files": [
     "README.md",

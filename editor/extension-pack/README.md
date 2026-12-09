@@ -6,10 +6,13 @@ Installing this pack installs each extension below in one step.
 
 | Extension | Why |
 | --- | --- |
-| `EditorConfig.EditorConfig` | Applies `.editorconfig`, which every monte3l repository carries |
-| `hverlin.mise-vscode` | Uses the tools that `mise.toml` and `mise.lock` pin, so the editor runs the same Node as CI |
 | `GitHub.vscode-github-actions` | Checks the workflow files under `.github/workflows/` |
 | `monte3l.m3l-themes` | The M3L Light and M3L Dark colour themes |
+| `monte3l.m3l-dev-doctor` | M3L Dev Doctor, which reports where a machine differs from the m3l baseline |
+| `davidanson.vscode-markdownlint` | Lints Markdown files as you write them |
+| `esbenp.prettier-vscode` | Formats files with Prettier, which reads `.editorconfig` |
+| `dbaeumer.vscode-eslint` | Shows ESLint findings in the editor, in repositories that use ESLint |
+| `anthropic.claude-code` | Claude Code in the editor |
 
 The list is kept in step with the editor starters in
 [monte3l/m3l-dev](https://github.com/monte3l/m3l-dev/tree/main/editor), and CI
