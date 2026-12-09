@@ -15,6 +15,8 @@
  * - the Doctor or the pack does not ship the MONTE3L icon and the brand
  *   licence copied from `design/`, or its gallery banner is not the dark
  *   surface colour of `design/tokens.css` (tracker: M3L-230).
+ * - the Doctor or the pack has no "files" list, so vsce would package every
+ *   file in its folder and warn that it found no allowlist.
  *
  * Run with `--write` to rebuild `editor/m3l.code-profile`, the `.vscode/`
  * copies, the Doctor's copy of the settings starter and the icon and brand
@@ -267,11 +269,14 @@ function checkBrand(root, reporter, write) {
     const manifest = readJson(root, manifestPath, reporter)?.value;
     if (!manifest) continue;
     if (manifest.icon !== ICON_NAME) reporter.fail(`${manifestPath} must name "${ICON_NAME}" as its "icon"`);
-    // With a "files" list, vsce packages only what it names.
+    // With a "files" list, vsce packages only what it names. Without one it
+    // packages the whole folder and warns, so each extension must have one.
     if (Array.isArray(manifest.files)) {
       for (const name of [ICON_NAME, BRAND_LICENSE_NAME]) {
         if (!manifest.files.includes(name)) reporter.fail(`${manifestPath} "files" must list ${name}`);
       }
+    } else {
+      reporter.fail(`${manifestPath} needs a "files" list so the .vsix holds only what it names`);
     }
     const banner = manifest.galleryBanner;
     if (banner?.theme !== "dark" || (surface && String(banner?.color).toLowerCase() !== surface.toLowerCase())) {

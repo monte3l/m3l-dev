@@ -138,6 +138,7 @@ const ICON = pngHeader(512, 512);
 const BRAND_LICENSE = "MONTE3L brand assets: licence notice\n";
 const TOKENS_CSS = ':root {\n  --color-surface-default: #fefcfd;\n}\n\n[data-theme="dark"] {\n  --color-surface-default: #120e10;\n}\n';
 const BANNER = { icon: "icon.png", galleryBanner: { color: "#120E10", theme: "dark" } };
+const DOCTOR_FILES = ["extension.cjs", "lib/", "README.md", "LICENSE", "icon.png", "BRAND-LICENSE.md"];
 
 /** A temporary repository whose editor files agree. */
 function editorRepo(overrides = {}) {
@@ -151,7 +152,7 @@ function editorRepo(overrides = {}) {
     "editor/m3l.code-profile": editor.buildProfile(SETTINGS, JSON.parse(EXTENSIONS).recommendations),
     "editor/extension-pack/README.md": "# m3l\n",
     "editor/extension-pack/LICENSE": "MIT\n",
-    "extension/package.json": JSON.stringify({ name: "m3l-doctor", version: "0.0.0", ...BANNER }),
+    "extension/package.json": JSON.stringify({ name: "m3l-doctor", version: "0.0.0", ...BANNER, files: DOCTOR_FILES }),
     "design/source/brand/favicon/icon-512.png": ICON,
     "design/source/brand/LICENSE.md": BRAND_LICENSE,
     "design/tokens.css": TOKENS_CSS,
@@ -244,6 +245,7 @@ test("editor files: a manifest without the icon, the files or the dark banner fa
     [{ "extension/package.json": JSON.stringify({ version: "0.0.0", icon: "icon.png" }) }, /extension\/package\.json needs a dark "galleryBanner" in the dark surface colour #120e10/],
     [{ "extension/package.json": JSON.stringify({ version: "0.0.0", icon: "icon.png", galleryBanner: { color: "#fefcfd", theme: "dark" } }) }, /needs a dark "galleryBanner"/],
     [{ "editor/extension-pack/package.json": JSON.stringify({ ...JSON.parse(PACK), files: ["README.md", "LICENSE"] }) }, /extension-pack\/package\.json "files" must list icon\.png/],
+    [{ "extension/package.json": JSON.stringify({ version: "0.0.0", ...BANNER }) }, /extension\/package\.json needs a "files" list/],
     [{ "design/tokens.css": ":root {}\n" }, /design\/tokens\.css has no --color-surface-default/],
     [{ "design/source/brand/LICENSE.md": null }, /design\/source\/brand\/LICENSE\.md is missing; re-sync design\//],
     [{ "design/source/brand/favicon/icon-512.png": pngHeader(64, 64) }, /is 64 x 64; the icon must be square and at least 128 pixels/],
