@@ -2,7 +2,7 @@
   "name": "m3l-dev-doctor",
   "displayName": "M3L Dev Doctor",
   "description": "Checks this machine against a monte3l repository's toolchain and editor baseline, and only reports.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "publisher": "monte3l",
   "license": "MIT",
   "icon": "icon.png",

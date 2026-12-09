@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2](https://github.com/monte3l/m3l-dev/compare/v1.2.1...v1.2.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **vscode:** rename the display names to M3L Dev and M3L Dev Doctor ([#56](https://github.com/monte3l/m3l-dev/issues/56)) ([5c21cd8](https://github.com/monte3l/m3l-dev/commit/5c21cd861dba7f49fe9278d948c71debb814a11f))
+
 ## [1.2.1](https://github.com/monte3l/m3l-dev/compare/v1.2.0...v1.2.1) (2026-12-09)
 
 
