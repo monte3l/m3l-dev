@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/monte3l/m3l-dev/compare/v1.2.2...v1.3.0) (2026-12-09)
+
+
+### Features
+
+* **editor:** pack the Doctor and four tooling extensions ([#59](https://github.com/monte3l/m3l-dev/issues/59)) ([fb9c1fe](https://github.com/monte3l/m3l-dev/commit/fb9c1fe4cf7286776975fffd686142a2b6f7ae72))
+
 ## [1.2.2](https://github.com/monte3l/m3l-dev/compare/v1.2.1...v1.2.2) (2026-12-09)
 
 
