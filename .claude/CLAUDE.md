@@ -59,3 +59,6 @@ Path-scoped rules in `.claude/rules/` load when Claude reads or edits a matching
 - `enabledPlugins` in `.claude/settings.json` turns plugins on but installs nothing. Each
   contributor runs `claude plugin install <name>@claude-plugins-official --scope project`
   once per clone, and a CI run needs the same step.
+- The `m3l-*` plugins from the `monte3l` marketplace stay out of `.claude/settings.json`.
+  Each contributor who wants one runs `claude plugin install <name>@monte3l --scope local`,
+  which enables it in the gitignored `.claude/settings.local.json` for that clone only.

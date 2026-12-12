@@ -122,7 +122,6 @@
     "claude-md-management@claude-plugins-official": true,
     "github@claude-plugins-official": true,
     "security-guidance@claude-plugins-official": true,
-    "claude-security@claude-plugins-official": true,
-    "m3l-prompt-optimizer@monte3l": true
+    "claude-security@claude-plugins-official": true
   }
 }
