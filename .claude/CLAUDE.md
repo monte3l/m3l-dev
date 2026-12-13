@@ -2,7 +2,9 @@
 
 m3l-dev is a toolchain and editor baseline for monte3l projects, plus a VS Code extension whose `m3l: Doctor` command checks a machine against it and only reports.
 
-Read @../docs/design.md before changing behaviour. Decisions are in `docs/decisions/`.
+Read @../docs/design.md before changing behaviour. Decision records are in the owners' private Confluence space, under page 5013548. A cloud
+session reads them through the Atlassian connector; a local one cannot, so the rules in
+`.claude/rules/` restate what each decision means for the code.
 
 ## Commands
 

@@ -53,7 +53,7 @@ The Doctor, the extension and the scripts in `bin/` take no package dependency: 
 
 | Kind | Selected by | Obtained from | Tracked by |
 | --- | --- | --- | --- |
-| A tool every machine installs (Node, pnpm) | An exact version in `mise.toml`, decided in a pull request ([decision 0001](docs/decisions/0001-mise-is-the-only-tool-pin.md)) | mise, checked against the per-platform checksums in `mise.lock`, with `mise install --locked` | The `Toolchain pin` lane, and a person who bumps the pin and refreshes the lock |
+| A tool every machine installs (Node, pnpm) | An exact version in `mise.toml`, decided in a pull request. `mise.toml` and `mise.lock` are the only tool pin (decision 0001) | mise, checked against the per-platform checksums in `mise.lock`, with `mise install --locked` | The `Toolchain pin` lane, and a person who bumps the pin and refreshes the lock |
 | A tool only CI runs (wrangler, Biome, fast-check) | Its own directory under `tools/`, with a `package.json` that says why it is there | The npm registry, through the committed `package-lock.json`, which pins an exact version and an integrity hash. CI installs it with `npm ci --ignore-scripts` | Dependabot, which proposes updates weekly after a cooldown, and Dependency Review, which fails a pull request that adds a vulnerable or disallowed one |
 | A GitHub Action | An action the organization's Actions policy allows | GitHub, pinned to a full commit SHA | Dependabot's `github-actions` entry, after a 7-day cooldown |
 | The editor font | The font m3l-design names | The upstream repository at a pinned commit, checked against a SHA-256 in `bin/install-fonts.mjs` | A person, who bumps the commit and both checksums together |

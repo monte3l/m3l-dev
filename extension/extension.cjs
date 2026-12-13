@@ -7,7 +7,7 @@
  * the "M3L Dev Doctor" output channel. The checks only report. The one change
  * it can make is the "m3l: Apply Recommended Settings" command, which writes
  * the starter value of the settings a person picks, to the target they pick
- * (see docs/decisions/0004-doctor-applies-settings-on-request.md). It never
+ * (decision 0004, private record, Confluence page 5537812). It never
  * installs anything and never writes without that choice.
  */
 "use strict";
