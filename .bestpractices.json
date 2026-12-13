@@ -148,7 +148,7 @@
   "documentation_roadmap_status": "Met",
   "documentation_roadmap_justification": "https://github.com/monte3l/m3l-dev/blob/main/ROADMAP.md.",
   "documentation_architecture_status": "Met",
-  "documentation_architecture_justification": "https://github.com/monte3l/m3l-dev/blob/main/docs/design.md#approach describes the three parts (the mise pin, the editor starters and the Doctor) and how they fit, and https://github.com/monte3l/m3l-dev/tree/main/docs/decisions records each design decision, such as the one module the extension and the CLI share.",
+  "documentation_architecture_justification": "https://github.com/monte3l/m3l-dev/blob/main/docs/design.md#approach describes the three parts (the mise pin, the editor starters and the Doctor) and how they fit, including the one module the extension and the CLI share.",
   "documentation_security_status": "Met",
   "documentation_security_justification": "https://github.com/monte3l/m3l-dev/blob/main/SECURITY.md#what-you-can-and-cannot-expect and https://github.com/monte3l/m3l-dev/blob/main/docs/assurance-case.md.",
   "documentation_quick_start_status": "Met",

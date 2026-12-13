@@ -140,9 +140,8 @@ bad argument. `--json` prints `{ ok, root, results }`, where each result has
 
 - **Fix anything but settings.** It does not install mise or tools, change git
   config, install extensions or re-sync m3l-design. Settings are the one
-  exception, and only on request, as
-  [decision 0004](https://github.com/monte3l/m3l-dev/blob/main/docs/decisions/0004-doctor-applies-settings-on-request.md)
-  records.
+  exception, and only on request: the extension writes a setting only after
+  you pick it and where it goes.
 - **Compare the m3l-design copy with the newest release.** It checks that the
   copy is intact and names its version. Finding the newest release needs the
   network, and the checks stay offline.

@@ -124,7 +124,8 @@ See [`CONTRIBUTING.md`](https://github.com/monte3l/.github/blob/main/CONTRIBUTIN
 - [`ROADMAP.md`](ROADMAP.md) -- what is next, what is not done and what the project will not do.
 - [`docs/design.md`](docs/design.md) -- why m3l-dev exists, its goals, its approach and its open questions.
 - [`docs/assurance-case.md`](docs/assurance-case.md) -- the security assurance case and threat model.
-- [`docs/decisions/`](docs/decisions/README.md) -- the decision records.
+
+Decision records are kept in the owners' private planning space, not in this repository. [`GOVERNANCE.md`](GOVERNANCE.md) says how they are made.
 
 ## License
 

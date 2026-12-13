@@ -13,7 +13,7 @@
  * - the optional dev container (`.devcontainer/devcontainer.json`) adds a Node
  *   or pnpm feature or option, or leaves a feature out of
  *   `.devcontainer/devcontainer-lock.json`. Its tools come from mise
- *   (docs/decisions/0003-dev-container-per-repository.md).
+ *   (decision 0003, private record, Confluence page 5439512).
  */
 import process from "node:process";
 import { readFileSync, existsSync, readdirSync } from "node:fs";

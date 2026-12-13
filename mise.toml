@@ -1,7 +1,7 @@
 # The one place the toolchain is pinned. `mise.lock` records the checksums.
 # Install with `mise install --locked`; refresh the lock with
 # `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64`.
-# See docs/decisions/0001-mise-is-the-only-tool-pin.md.
+# Decision 0001: mise is the only tool pin (private record, Confluence page 5537793).
 min_version = "2026.11.16"
 
 [tools]
