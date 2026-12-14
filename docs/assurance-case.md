@@ -1,6 +1,6 @@
 # Security assurance case
 
-This is the argument that `m3l-dev` is secure enough for what it does, and the evidence for each step. It answers the OpenSSF criteria `assurance_case` and `implement_secure_design`, and Baseline `OSPS-SA-03`: it is the project's security assessment and its threat model. It is short on purpose. The project is a pinned toolchain (`mise.toml` and `mise.lock`), editor starter files, a font installer, the `m3l: Doctor` checks with their CLI and VS Code extension, the repository's own checks, and its CI, docs site and release pipeline.
+This is the argument that `m3l-dev` is secure enough for what it does, and the evidence for each step. It answers the OpenSSF criteria `assurance_case` and `implement_secure_design`, and Baseline `OSPS-SA-03`: it is the project's security assessment and its threat model. It is short on purpose. The project is a pinned toolchain (`mise.toml` and `mise.lock`), editor starter files, a font installer, the `m3l: Doctor` checks with their CLI and VS Code extension, the repository's own checks, and its CI and release pipeline.
 
 **The top-level claim:** the tools and files a member installs from this repository are the exact versions it pins, the Doctor only reads a machine and reports, and no unreviewed change can reach the release pipeline or its credentials.
 
@@ -10,7 +10,7 @@ The assets are, in order:
 
 1. **The integrity of what a member installs.** `mise install --locked` installs Node and pnpm, `mise run fonts` installs a font, and the editor starters choose extensions. A tampered pin would put someone else's binary on every member's machine.
 2. **The member's machine while the Doctor runs.** The extension runs inside VS Code with the member's rights and reads files of the open workspace.
-3. **The release pipeline's credentials:** the release App key, the Cloudflare token and the janitor App key, listed in [`SECURITY.md`](../SECURITY.md#secrets).
+3. **The release pipeline's credentials:** the release App key and the janitor App key, listed in [`SECURITY.md`](../SECURITY.md#secrets).
 
 The project holds no user data, so confidentiality of data is not at stake.
 
@@ -20,14 +20,12 @@ The project holds no user data, so confidentiality of data is not at stake.
 | The font download is swapped | A changed file at the upstream URL, or a redirect | The installer fetches from one pinned commit, refuses any redirect and any file over 1 MiB, and writes a file only after its SHA-256 matches the one in the source. It writes to a temporary name and renames, so no half file is left | `bin/install-fonts.mjs`, `tests/repo-checks.test.mjs` |
 | The Doctor changes a machine | A check that installs, edits or fixes something, or a settings write nobody asked for | Every check only reads files and runs read-only commands (`mise --version`, `mise ls --current --json`, `git config --get`, `git --version`). Commands run through `execFile`, never a shell, with a 15-second timeout. The one write is `m3l: Apply Recommended Settings` in the extension: it writes starter values through VS Code's configuration API only after the person picks a target and the keys, and the CLI has no such command | `extension/lib/checks.cjs`, `extension/lib/apply.cjs`, decisions 0002 and 0004 (private records) |
 | A hostile workspace attacks the extension | A cloned repository whose files are crafted to exploit the Doctor | The extension declares `untrustedWorkspaces.supported: false`, so VS Code keeps it off in Restricted Mode until the member trusts the folder. Malformed `mise.toml`, `mise.lock`, JSONC and `SHA256SUMS` input ends as a fail result, never an exception, and a `SHA256SUMS` entry that points outside `design/` is reported, not read. fast-check properties feed the parsers and checks arbitrary input on every change | `extension/package.json`, `tests/doctor.test.mjs`, `tools/fuzz/properties.js` |
-| The vendored design copy is altered | Someone edits `design/` by hand, or a copy that is not an m3l-design release lands | `design/` is replaced only by m3l-design's `sync-design.sh`, which verifies the release's attestations and `SHA256SUMS` before it writes. The docs kit's `--check` and the Doctor's `design` check fail when a vendored file no longer matches `design/SHA256SUMS` | `design/README.md`, `.github/workflows/verify.yml` |
+| The vendored design copy is altered | Someone edits `design/` by hand, or a copy that is not an m3l-design release lands | `design/` is replaced only by m3l-design's `sync-design.sh`, which verifies the release's attestations and `SHA256SUMS` before it writes. `node bin/check.mjs` and the Doctor's `design` check fail when a vendored file no longer matches `design/SHA256SUMS` | `design/README.md`, `.github/workflows/verify.yml` |
 | A malicious change merges | A compromised or careless account | One approval from someone other than the author, approval of the last push, signed commits, required checks and an empty bypass list on the `main` ruleset, and two-factor authentication for the organization | `GOVERNANCE.md` |
 | CI is turned against the repository | Template injection, a replaced action, a leaked token | Every workflow starts from read-only or empty permissions and widens per job. Every checkout sets `persist-credentials: false`, every action is pinned to a commit SHA, no workflow uses `pull_request_target`, and zizmor and actionlint run on every workflow change | `.github/workflows/`, `workflow-lint.yml` |
-| A secret leaks | A token committed or logged | Secret scanning with push protection, and Gitleaks on every push and pull request. The Cloudflare, release and janitor secrets are secrets of environments limited to `main`, so a job on another branch cannot read them | `SECURITY.md#secrets`, `gitleaks.yml` |
-| A CI dependency is compromised | A malicious version of `wrangler`, Biome or fast-check | Exact versions and integrity hashes in `tools/deploy/`, `tools/lint/` and `tools/fuzz/` lockfiles, installed with `npm ci --ignore-scripts`. Dependabot waits before proposing an update, and Dependency Review fails a pull request that adds a known high or critical vulnerability. The lint and fuzz jobs hold a read-only token and no secret | `tools/`, `.github/dependabot.yml`, `verify.yml` |
+| A secret leaks | A token committed or logged | Secret scanning with push protection, and Gitleaks on every push and pull request. The release and janitor secrets are secrets of environments limited to `main`, so a job on another branch cannot read them | `SECURITY.md#secrets`, `gitleaks.yml` |
+| A CI dependency is compromised | A malicious version of Biome, fast-check, vsce or ovsx | Exact versions and integrity hashes in the `tools/lint/`, `tools/fuzz/` and `tools/publish-vscode/` lockfiles, installed with `npm ci --ignore-scripts`. Dependabot waits before proposing an update, and Dependency Review fails a pull request that adds a known high or critical vulnerability. The lint and fuzz jobs hold a read-only token and no secret | `tools/`, `.github/dependabot.yml`, `verify.yml` |
 | A release is altered | Someone replaces an asset or moves a tag | release-please makes a draft release, and the shared `release-finalize.yml` attests every asset before it publishes. No release has been published yet | `release.yml` |
-| Script injected into the docs site | A page that loads or runs a script the site did not build | The docs kit writes a `_headers` file with a content security policy, HSTS and `nosniff`, and the smoke and daily docs-live checks fail when the live site serves anything else | `docs.yml`, `docs-live.yml` |
-
 ## Trust boundaries
 
 | Boundary | Trusted side | Why |
@@ -39,8 +37,6 @@ The project holds no user data, so confidentiality of data is not at stake.
 | m3l-design releases | Trusted once verified | The copy is checked against its attestations and `SHA256SUMS` before it lands |
 | A workspace the member opens | Untrusted until the member trusts it in VS Code | The Doctor reads it but never executes code from it |
 | A person without write access | Untrusted | They can open an issue. Pull requests are reviewed before any of their code runs with a secret |
-| Cloudflare | Trusted infrastructure for the docs site | The smoke and docs-live checks compare what it serves with what was built |
-
 ## Secure design principles applied (Saltzer and Schroeder)
 
 | Principle | How it shows up here |
@@ -73,4 +69,4 @@ The project holds no user data, so confidentiality of data is not at stake.
 - **Patch and minor Dependabot updates merge without a person.** The organization's Dependabot App approves them, and they still need every required check through the merge queue. A malicious release of a dependency that passes those checks could land. The cooldown and Dependency Review reduce this risk but do not remove it.
 - **Organization secrets reach every workflow in this repository**, not only the job that names them. The Gitleaks license is such a secret, so a malicious change to a workflow could read it. Required review of every workflow change is the control.
 - **`failure-notice.yml` runs on `workflow_run`.** It checks out no code, reads event data only through `env`, and skips runs from forks, so the finding zizmor reports for it is suppressed with that reason.
-- **GitHub, mise, npm and Cloudflare** are trusted. An outage or compromise of any of them is outside what this project can prevent.
+- **GitHub, mise and npm** are trusted. An outage or compromise of any of them is outside what this project can prevent.

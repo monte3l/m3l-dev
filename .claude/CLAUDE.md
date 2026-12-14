@@ -16,7 +16,7 @@ them do:
 | Command | What it checks |
 | --- | --- |
 | `mise install --locked` | Installs exactly the tools `mise.lock` records, and fails if the lock lacks one |
-| `node design/source/docs-kit/build.mjs --check` | Builds the docs site and checks its links, coverage and design integrity |
+| `node bin/check.mjs` | Runs `bin/doc-parity.mjs`, checks the Markdown's links, anchors, emphasis and alerts, and checks the design copy against `design/SHA256SUMS`. No docs site is built or published |
 | `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings) and this file |
 | `node bin/check-toolchain-pin.mjs` | Checks that `mise.toml` is the only pin: exact versions, all locked, no second pin file |
 | `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the Doctor's `extension/starter/`, the extension pack and `editor/m3l.code-profile` agree, that both extensions ship the brand icon from `design/`, and that each has a `files` allowlist for vsce (`--write` rebuilds the derived files) |

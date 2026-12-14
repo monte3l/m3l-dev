@@ -54,10 +54,10 @@ The Doctor, the extension and the scripts in `bin/` take no package dependency: 
 | Kind | Selected by | Obtained from | Tracked by |
 | --- | --- | --- | --- |
 | A tool every machine installs (Node, pnpm) | An exact version in `mise.toml`, decided in a pull request. `mise.toml` and `mise.lock` are the only tool pin (decision 0001) | mise, checked against the per-platform checksums in `mise.lock`, with `mise install --locked` | The `Toolchain pin` lane, and a person who bumps the pin and refreshes the lock |
-| A tool only CI runs (wrangler, Biome, fast-check) | Its own directory under `tools/`, with a `package.json` that says why it is there | The npm registry, through the committed `package-lock.json`, which pins an exact version and an integrity hash. CI installs it with `npm ci --ignore-scripts` | Dependabot, which proposes updates weekly after a cooldown, and Dependency Review, which fails a pull request that adds a vulnerable or disallowed one |
+| A tool only CI runs (Biome, fast-check, vsce, ovsx) | Its own directory under `tools/`, with a `package.json` that says why it is there | The npm registry, through the committed `package-lock.json`, which pins an exact version and an integrity hash. CI installs it with `npm ci --ignore-scripts` | Dependabot, which proposes updates weekly after a cooldown, and Dependency Review, which fails a pull request that adds a vulnerable or disallowed one |
 | A GitHub Action | An action the organization's Actions policy allows | GitHub, pinned to a full commit SHA | Dependabot's `github-actions` entry, after a 7-day cooldown |
 | The editor font | The font m3l-design names | The upstream repository at a pinned commit, checked against a SHA-256 in `bin/install-fonts.mjs` | A person, who bumps the commit and both checksums together |
-| The m3l-design copy | An m3l-design release | `sync-design.sh`, which verifies the release's attestations and `SHA256SUMS` | The docs kit's `--check` and the Doctor's `design` check |
+| The m3l-design copy | An m3l-design release | `sync-design.sh`, which verifies the release's attestations and `SHA256SUMS` | `node bin/check.mjs` and the Doctor's `design` check |
 
 How each one fits the threat model is in the [assurance case](docs/assurance-case.md).
 
@@ -68,11 +68,11 @@ These are the credentials the repository's automation uses. A credential lives o
 | Secret | Scope | Reaches | Expiry |
 | --- | --- | --- | --- |
 | `RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY` | The `release` environment, limited to `main`, read by the token jobs of `release.yml` | A GitHub App, installed in every organization repository, that opens the release pull request. The token it mints lasts an hour | The private key has no expiry date in GitHub and is rotated by hand every year (last 2026-12-01, next 2027-12-01). The client id is an identifier |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | The `docs-cloudflare` environment, limited to `main`, read by the deploy job of `docs.yml` | Deploys the static docs site | The token is issued for one year at most (last 2026-12-01, next 2027-12-01). The account id is an identifier |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | The `docs-cloudflare` environment, limited to `main`. No workflow reads them since this repository stopped publishing a docs site (tracker: M3L-298) | Nothing here. They are deleted with the environment | The token is issued for one year at most (last 2026-12-01). The account id is an identifier |
 | `JANITOR_APP_CLIENT_ID`, `JANITOR_APP_PRIVATE_KEY` | The `env-janitor` environment, limited to `main`, read by `environments.yml` | A GitHub App that deletes stale deployment environments | The private key is rotated by hand every year (last 2026-12-01, next 2027-12-01). The client id is an identifier |
 | `GITLEAKS_LICENSE` | Organization secret shared with this repository | A free license for the Gitleaks action. It reads nothing in the repository | Annual renewal |
 
-Environment secrets reach only the jobs running on `main`, so `bin/env-secrets.sh set NAME` in `monte3l/.github` writes each App key and the Cloudflare token to the environment of every repository that has one, and no organization secret of those names is shared here. If a secret is exposed, revoke or rotate it first, read what it reaches above, check the workflow runs for use, and write a short private record.
+Environment secrets reach only the jobs running on `main`, so `bin/env-secrets.sh set NAME` in `monte3l/.github` writes each App key to the environment of every repository that has one, and no organization secret of those names is shared here. If a secret is exposed, revoke or rotate it first, read what it reaches above, check the workflow runs for use, and write a short private record.
 
 ## Accepted OpenSSF Scorecard findings
 

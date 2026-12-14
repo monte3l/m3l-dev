@@ -16,9 +16,6 @@ coverage/
 lefthook-local.yml
 .claude/settings.local.json
 
-# Docs site build output (node design/source/docs-kit/build.mjs --out _site)
-_site/
-
 # What groundwork stages for you to review and apply, never to commit: the
 # inventory (absolute machine paths), the staged baseline and packs, and any
 # `--add-pack` or `--update` staging. They hold inert `.staged` copies of whole

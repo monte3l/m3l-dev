@@ -7,8 +7,7 @@
       "extension/**/*.cjs",
       "tests/**/*.mjs",
       "tools/ci/*.mjs",
-      "tools/fuzz/*.js",
-      "docs.config.mjs"
+      "tools/fuzz/*.js"
     ]
   },
   "formatter": { "enabled": false },

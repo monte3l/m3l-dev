@@ -10,7 +10,7 @@ m3l-dev is a toolchain and editor baseline for monte3l projects, plus a VS Code
 extension that checks a machine against it. The baseline pins the tools with
 mise and sets up the editor, so members work with the same tools on any
 machine. The extension's `m3l: Doctor` command reports where a machine differs.
-Docs at [dev.monte3l.com](https://dev.monte3l.com).
+The docs are the Markdown files in this repository, starting here.
 
 > [!NOTE]
 > The mise baseline, the editor files and the `m3l: Doctor` checks all work
@@ -74,7 +74,7 @@ VSX as `monte3l.m3l-dev-doctor`, and each release also attaches it as a `.vsix`.
 - **mise.** It installs the tools. `min_version` in `mise.toml` says which
   release the project needs.
 - **Node.js 26 and pnpm 12.** Pinned to exact versions in `mise.toml` and locked
-  in `mise.lock`, and used for the docs site check and the harness check. CI
+  in `mise.lock`, and used for the docs check and the harness check. CI
   also runs both checks on Node 24 and 22, the Maintenance lines.
 
 ## Working on this repo
@@ -86,8 +86,8 @@ and the `verify` check passes only when all of them do. You can run each one loc
 # Installs exactly the tools mise.lock records (the two Toolchain lanes run this)
 mise install --locked
 
-# Builds the docs site and checks its links, coverage and design integrity
-node design/source/docs-kit/build.mjs --check
+# Checks doc parity, the Markdown's links and style, and the design copy's checksums
+node bin/check.mjs
 
 # Grades the Claude Code harness under .claude/
 node bin/check-harness.mjs
