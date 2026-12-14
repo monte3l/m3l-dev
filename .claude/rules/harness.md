@@ -6,8 +6,11 @@ paths:
 # Harness files (`.claude/**`)
 
 > Loads when you read or edit anything under `.claude/`. `node bin/check-harness.mjs`
-> grades this folder and `.claude/CLAUDE.md`: a rule file that CLAUDE.md never names, or
-> whose `paths` glob matches no file, fails it.
+> grades this folder: a rule file whose `paths` glob matches no file fails it. Its CLAUDE.md
+> checks (a rule file CLAUDE.md never names, a `.claude/` path that does not exist) read
+> `CLAUDE.md` at the repository root, which this repository does not have, so today they
+> check nothing. Name every rule file in `.claude/CLAUDE.md` by hand until the grader also
+> reads `.claude/CLAUDE.md`.
 
 Most of `.claude/` is the m3l-groundwork baseline (`.groundwork/groundwork.lock.json` lists
 which files). Update those with groundwork, not by hand, or the next update overwrites the
