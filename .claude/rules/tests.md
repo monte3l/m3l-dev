@@ -27,6 +27,28 @@ paths:
 - **Doc parity tests copy files into a temporary folder and change one** (see
   `tests/doc-parity.test.mjs`). Follow that shape instead of editing a real file.
 
+## Tests under the sandbox
+
+Claude Code runs commands in the organization's sandbox, so a test that works in a plain shell
+can fail there. Three rules keep them working (tracker: M3L-168):
+
+- A test fixture that makes a git commit passes `-c commit.gpgsign=false`. The sandbox cannot
+  reach `~/.gnupg`, so a global `commit.gpgsign` fails the commit.
+- A script or test makes temporary files with a template under `$TMPDIR`
+  (`mktemp -d "${TMPDIR:-/tmp}/name.XXXXXX"`). On macOS a `mktemp` with no template writes under
+  `/var/folders`, which the sandbox refuses.
+- Node's built-in `fetch` ignores the proxy and fails with `ENOTFOUND`. Set
+  `NODE_USE_ENV_PROXY=1` on the one command that needs the network, never globally, because a
+  test's stub server on `127.0.0.1` would then go through the proxy.
+
+How this repository meets them today:
+
+| Rule | Here |
+| --- | --- |
+| No signing in a fixture commit | No test makes a commit. The Doctor's signing check reads git through a stubbed `run`, so `tests/doctor.test.mjs` and `tools/fuzz/properties.js` never call git |
+| Temporary files under `$TMPDIR` | JavaScript uses `mkdtempSync(join(tmpdir(), "name-"))`, and `os.tmpdir()` reads `$TMPDIR`. No script that a test runs calls `mktemp` |
+| `NODE_USE_ENV_PROXY=1` only where needed | Not needed: the tests stay offline and replace `globalThis.fetch`. `mise run fonts` downloads for real; on Linux its `fetch` fails with `EAI_AGAIN` as well as `ENOTFOUND` in the sandbox, so set the variable on that one command |
+
 ## General
 
 - **Assert the named behaviour, not a proxy**: not `length > 0`, and not merely that the call
