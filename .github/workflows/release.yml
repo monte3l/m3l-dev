@@ -28,8 +28,8 @@ name: Release
 # stops the whole run at startup.
 #
 # The two App secrets are passed by name, never `secrets: inherit`: inheriting
-# would hand the shared workflows every secret this repository can read (a docs
-# site holds a Cloudflare token), and a later change to them could use it.
+# would hand the shared workflows every secret this repository can read, and a
+# later change to them could use it.
 #
 # A package published to npm registers THIS file's name (`release.yml`) as its
 # trusted publisher: npm checks the calling workflow, not the shared one.

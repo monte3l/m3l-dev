@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Enrico Lionello (enri3l), Giulia Montevecchi (giulmonte), monte3l
 // SPDX-License-Identifier: MIT
 //
-// Tests for bin/doc-parity.mjs, the docs-versus-code module the docs kit runs.
+// Tests for bin/doc-parity.mjs, the docs-versus-code module bin/check.mjs runs.
 // Each case copies the three files it reads into a temporary folder and
 // changes one, so the tests read nothing outside it but this repository.
 import { test } from "node:test";

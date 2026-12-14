@@ -76,14 +76,11 @@ workflow (`gh run view <id>` prints its file name) to its local reproduction:
 
 | Workflow | Reproduce locally |
 | --- | --- |
-| `verify.yml`, lane `Docs build` | `node design/source/docs-kit/build.mjs --check` |
+| `verify.yml`, lane `Docs check` | `node bin/check.mjs` |
 | `verify.yml`, lane `Harness grade` | `node bin/check-harness.mjs` (the `claude plugin validate` relay is skipped in CI, so run it locally too) |
 | `verify.yml`, lane `Toolchain pin` | `node bin/check-toolchain-pin.mjs` |
 | `verify.yml`, lanes `Toolchain (Linux)` and `Toolchain (macOS)` | `mise install --locked`, then compare `mise exec -- node --version` with `mise config get tools.node`. A failure here is usually `mise.lock` lacking a platform: run `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` |
 | `verify.yml`, job `verify` | Nothing to run: it fails only because a lane above did not succeed, so triage that lane |
-| `docs.yml` (build job) | `node design/source/docs-kit/build.mjs --check`, then `node design/source/docs-kit/build.mjs --out _site` |
-| `docs-freshness.yml` | `node design/source/docs-kit/freshness.mjs` |
-| `docs-live.yml`, `docs.yml` (smoke job) | `node design/source/docs-kit/check-live.mjs` against the deployed site; a failure here is usually the deploy, not the code |
 | `reuse.yml` | `reuse lint` |
 | `commit-lint.yml` | Check the PR title and every commit subject against the pattern in the workflow |
 | `dco.yml` | `git commit --amend -s --no-edit` on the failing commit (the log names it) |
@@ -101,7 +98,7 @@ Output a concise structured report — no prose padding:
 ## CI Triage — Run #<id>
 
 **Failed step:** <step name>
-**Reproduce locally:** <exact command, e.g. `node design/source/docs-kit/build.mjs --check`>
+**Reproduce locally:** <exact command, e.g. `node bin/check.mjs`>
 **Root cause:** <one sentence>
 **Error excerpt:**
 <quoted lines from the log — enough to identify the file/rule/test>

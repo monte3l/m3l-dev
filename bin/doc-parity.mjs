@@ -7,16 +7,15 @@
 // - the Node.js and pnpm majors the README Requirements section names against
 //   the versions mise.toml pins.
 //
-// The docs kit runs this as a parity module (docs.config.mjs `parity`), so
-// `node design/source/docs-kit/build.mjs --check` covers it. Standalone:
-// `node bin/doc-parity.mjs` prints ok or the drift and exits 1.
+// `node bin/check.mjs` runs this as a parity module (its `PARITY` list).
+// Standalone: `node bin/doc-parity.mjs` prints ok or the drift and exits 1.
 // tracker: M3L-229
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { assertSameSet, codeSpans, section, tableColumn } from "../design/source/docs-kit/lib/parity.mjs";
+import { assertSameSet, codeSpans, section, tableColumn } from "./lib/parity.mjs";
 
 const require = createRequire(import.meta.url);
 const { CHECKS, parseMiseToml } = require("../extension/lib/checks.cjs");
