@@ -143,8 +143,14 @@ jobs:
           test "$(mise exec -- node --version)" = "v$(mise config get tools.node)"
           test "$(mise exec -- pnpm --version)" = "$(mise config get tools.pnpm)"
 
+  # Skipped in the merge queue (M3L-334). A PR passes this lane before it can
+  # be queued, and the queue's merge commit changes nothing that only macOS
+  # would catch. When GitHub is short of macOS runners the job is cancelled
+  # with no steps, which failed `verify` and dropped green PRs from the queue.
+  # The `verify` job below accepts a skip of this lane only in `merge_group`.
   toolchain-macos:
     name: Toolchain (macOS)
+    if: github.event_name != 'merge_group'
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
@@ -269,15 +275,21 @@ jobs:
       # Testing only for 'failure' is a hole: a lane that was cancelled or
       # skipped is not a failure, so it would pass and this job would report
       # green over a run that never finished. Require an explicit success
-      # from every lane instead, so anything else fails closed.
+      # from every lane instead, so anything else fails closed. The one
+      # exception is `toolchain-macos` skipped in `merge_group`, where the lane
+      # is skipped on purpose (see the lane), so `verify` still reports there.
       - name: Check lane results
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
         run: |
-          echo "lane results: $RESULTS"
-          for result in $RESULTS; do
-            if [ "$result" != "success" ]; then
-              echo "A required lane did not succeed: $RESULTS" >&2
-              exit 1
-            fi
-          done
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          failed=$(jq -r --arg event "$EVENT" '
+            to_entries[]
+            | select(.value.result != "success")
+            | select(($event == "merge_group" and .key == "toolchain-macos" and .value.result == "skipped") | not)
+            | .key' <<<"$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "Required lanes did not succeed: ${failed//$'\n'/ }" >&2
+            exit 1
+          fi
