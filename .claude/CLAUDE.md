@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-m3l-dev is a toolchain and editor baseline for monte3l projects, plus a VS Code extension whose `m3l: Doctor` command checks a machine against it and only reports.
+m3l-dev is a toolchain and editor baseline for monte3l projects, plus a VS Code extension whose `m3l: Doctor` command checks a machine against it and only reports. Its one write is a separate command that applies the starter settings a person picks (decision 0004).
 
 Read @../docs/design.md before changing behaviour. Decision records are in the owners' private Confluence space, under page 5013548. A cloud
 session reads them through the Atlassian connector; a local one cannot, so the rules in
@@ -25,6 +25,11 @@ them do:
 | `node bin/m3l-doctor.mjs --skip signing` | Runs the Doctor on this repository, as the `Doctor` lane does |
 | `npm ci --ignore-scripts --prefix tools/fuzz && node --test tools/fuzz/properties.js` | Fuzzes the Doctor's parsers and checks with fast-check, as the `Doctor fuzz` lane does |
 
+`verify` also needs four lanes with no command of their own here: `Toolchain (Linux)` and
+`Toolchain (macOS)` check the locked Node and pnpm on each system, and the two Node LTS lanes
+rerun the docs, harness and test checks on Node 24 and 22. The macOS lane is skipped in the
+merge queue, and `verify` accepts that one skip there; every other lane must succeed.
+
 Add a command here when a check lands, and add it to `.github/workflows/verify.yml` as a lane
 of its own, listed in the `needs` of the `verify` job.
 
@@ -38,7 +43,8 @@ Path-scoped rules in `.claude/rules/` load when Claude reads or edits a matching
 | `.claude/rules/publishing.md` | Extension manifests, `release.yml`, `tools/publish-vscode/`: names are permanent, store trust |
 | `.claude/rules/editor-files.md` | `editor/`, `.vscode/`, the Doctor's starter: which files are derived |
 | `.claude/rules/toolchain.md` | `mise.toml`, `mise.lock`, `.devcontainer/`: the one pin, Podman |
-| `.claude/rules/tests.md` | `tests/`, `tools/fuzz/`: coverage floor, test-quality checklist and the three sandbox rules |
+| `.claude/rules/tests.md` | `tests/`, `tools/fuzz/`: coverage floor, test-quality checklist and how this repository meets the sandbox rules |
+| `.claude/rules/sandbox-tests.md` | Every file (no `paths`): the three sandbox rules for tests, synced from `monte3l/.github`, never edited here |
 | `.claude/rules/harness.md` | `.claude/`: what each hook, agent and skill does |
 
 ## Conventions
