@@ -38,7 +38,7 @@ Path-scoped rules in `.claude/rules/` load when Claude reads or edits a matching
 | `.claude/rules/publishing.md` | Extension manifests, `release.yml`, `tools/publish-vscode/`: names are permanent, store trust |
 | `.claude/rules/editor-files.md` | `editor/`, `.vscode/`, the Doctor's starter: which files are derived |
 | `.claude/rules/toolchain.md` | `mise.toml`, `mise.lock`, `.devcontainer/`: the one pin, Podman |
-| `.claude/rules/tests.md` | `tests/`, `tools/fuzz/`: coverage floor and test-quality checklist |
+| `.claude/rules/tests.md` | `tests/`, `tools/fuzz/`: coverage floor, test-quality checklist and the three sandbox rules |
 | `.claude/rules/harness.md` | `.claude/`: what each hook, agent and skill does |
 
 ## Conventions
