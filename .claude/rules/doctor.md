@@ -15,7 +15,9 @@ paths:
 - Keep `extension/` and the CLI free of dependencies and of a build step, and keep `vscode` out of
   `extension/lib/`.
 - Keep every check read-only. The one write is the extension's `m3l: Apply Recommended
-  Settings` command (decision 0004), planned in `extension/lib/apply.cjs`.
+  Settings` command (decision 0004). `extension/lib/apply.cjs` decides what to offer and words the
+  outcome, and never writes. `extension/extension.cjs` writes only the settings a person picks, to
+  the target they pick.
 - A new check goes in `CHECKS`, in the table in `extension/README.md` and in
   `tests/doctor.test.mjs`. `bin/doc-parity.mjs` fails `node bin/check.mjs` when the README
   table and `CHECKS` disagree.
