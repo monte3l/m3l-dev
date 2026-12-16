@@ -50,4 +50,5 @@ the same in every monte3l repository (tracker: M3L-168). How this repository mee
 - **Thread a home directory, an environment or a platform in as a parameter** instead of
   reading it inside the unit (`fontDir(platform, env, home)` in `bin/install-fonts.mjs` is
   the model).
-- **Never wait by sleeping** or by counting event-loop turns.
+- **Never wait by sleeping** or by counting event-loop turns, because the result then depends on
+  how fast the machine is.

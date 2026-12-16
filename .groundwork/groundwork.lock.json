@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "m3l-groundwork/lock",
-  "baseVersion": "1.7.0",
+  "baseVersion": "1.9.0",
   "origin": "adopt",
   "tokens": {
     "PROJECT_NAME": "m3l-dev",
     "YEAR": "2026"
   },
   "via": "update",
-  "updatedAt": "2026-12-09T17:16:46.130Z",
+  "updatedAt": "2026-12-16T15:20:39.828Z",
   "skip": [],
   "files": [
     {
@@ -81,6 +81,12 @@
       "path": ".claude/hooks/write-compact-handoff.mjs",
       "source": "pack:harness-extras",
       "baseSha256": "82dbd447d1d2bf4e98ac8ce2cee9763872127e4785a7bc6e2ce1bd25332af223",
+      "status": "installed"
+    },
+    {
+      "path": ".claude/rules/tests.md",
+      "source": "core",
+      "baseSha256": "2539e3a92217829007abe47e968d1a2d112cc84ed975fca9859811bf36b90651",
       "status": "installed"
     },
     {
@@ -272,7 +278,7 @@
     {
       "path": "bin/lib/harness-rules.mjs",
       "source": "core",
-      "baseSha256": "59f828e265c120c33e15b511f58174529cd7b08d08e2a82caf0583035db4c482",
+      "baseSha256": "39012e99a21d92621355c624d15cdeb2745a9baa6de76919db0a7ddeea03e290",
       "status": "installed"
     },
     {
