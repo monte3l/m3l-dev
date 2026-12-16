@@ -17,8 +17,8 @@ paths:
 - Keep every check read-only. The one write is the extension's `m3l: Apply Recommended
   Settings` command (decision 0004), planned in `extension/lib/apply.cjs`.
 - A new check goes in `CHECKS`, in the table in `extension/README.md` and in
-  `tests/doctor.test.mjs`. `bin/doc-parity.mjs` fails the docs build when the README table
-  and `CHECKS` disagree.
+  `tests/doctor.test.mjs`. `bin/doc-parity.mjs` fails `node bin/check.mjs` when the README
+  table and `CHECKS` disagree.
 - The `.cjs` extension is deliberate: VS Code loads an extension as CommonJS. Do not convert
   these files to ESM.
 - `tools/fuzz/properties.js` is `.js`, not `.mjs`, on purpose: OpenSSF Scorecard's Fuzzing

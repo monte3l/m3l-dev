@@ -6,7 +6,8 @@ paths:
 # Harness files (`.claude/**`)
 
 > Loads when you read or edit anything under `.claude/`. `node bin/check-harness.mjs`
-> grades this folder: a rule file whose `paths` glob matches no file fails it. Its CLAUDE.md
+> grades this folder. A rule file whose `paths` glob matches no file only gets a warning, so read
+> the warnings too: that rule never loads. Its CLAUDE.md
 > checks (a rule file CLAUDE.md never names, a `.claude/` path that does not exist) read
 > `CLAUDE.md` at the repository root, which this repository does not have, so today they
 > check nothing. Name every rule file in `.claude/CLAUDE.md` by hand until the grader also
@@ -30,4 +31,4 @@ edit.
 | `.claude/hooks/statusline.mjs`, `statusline-layout.mjs` | The five-row status line; `GROUNDWORK_STATUSLINE_THEME` in `.claude/settings.json` picks the m3l-design palette |
 | `.claude/agents/` | `Explore`, `code-reviewer` and `silent-failure-hunter`, all read-only |
 | `.claude/skills/` | The baseline workflows (commits, CI, scan alerts, Dependabot PRs, PR checks, tracker items, finishing work, harness guidance), `customize` for groundwork packs, and the `subagent-rows` mod |
-| `.claude/rules/` | Path-scoped rules, each named in `.claude/CLAUDE.md` |
+| `.claude/rules/` | The rules, each named in `.claude/CLAUDE.md`. All are path-scoped except `sandbox-tests.md` |
