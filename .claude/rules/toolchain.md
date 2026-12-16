@@ -16,7 +16,7 @@ paths:
   `node bin/check-toolchain-pin.mjs` fails on any of those.
 - After changing `mise.toml`, refresh the lock with
   `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` and commit both files.
-- The dev container is one per repository (decision 0003, proposed). It adds only the mise
+- The dev container is one per repository (decision 0003, accepted). It adds only the mise
   feature, so a container gets the same tools from `mise.lock` as any other machine.
   `.devcontainer/devcontainer-lock.json` records the feature's digest, and Dependabot updates
   both files.
