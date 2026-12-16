@@ -31,7 +31,7 @@ only when every lane does.
 | Command | What it checks | Run it after a change to |
 | --- | --- | --- |
 | `node bin/check.mjs` | Runs `bin/doc-parity.mjs`, checks the Markdown's links, anchors, emphasis and alerts, and checks the design copy against `design/SHA256SUMS`. No docs site is built or published | Markdown, `design/`, or the Doctor's `CHECKS` |
-| `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings, rules) | `.claude/` |
+| `node bin/check-harness.mjs` | Grades `.claude/` (agents, skills, hooks, settings, rules), and fails if this file names a `.claude/` path that does not exist | `.claude/` |
 | `node bin/check-toolchain-pin.mjs` | Checks that `mise.toml` is the only pin: exact versions, all locked, no second pin file | `mise.toml`, `mise.lock`, a workflow, `.devcontainer/` |
 | `node bin/check-editor-files.mjs` | Checks that `editor/vscode/` starters, `.vscode/`, the Doctor's `extension/starter/`, the extension pack and `editor/m3l.code-profile` agree, that both extensions ship the brand icon from `design/`, and that each has a `files` allowlist for vsce (`--write` rebuilds the derived files) | `editor/`, `.vscode/`, `design/`, an extension manifest |
 | `npm ci --ignore-scripts --prefix tools/lint && tools/lint/node_modules/.bin/biome lint --error-on-warnings .` | Lints the JavaScript (`biome.json`); a warning fails like an error | Any JavaScript |
@@ -48,25 +48,6 @@ merge queue, and `verify` accepts that one skip there; every other lane must suc
 Add a command here when a check lands, and add it to `.github/workflows/verify.yml` as a lane
 of its own, listed in the `needs` of the `verify` job.
 
-## Rules
-
-<!-- The reference leaves this table out unless a rule must be known before a matching file is open.
-It stays here because the harness grader's claudemd-refs rule wants every rule file named in
-CLAUDE.md. See .claude/rules/harness.md. -->
-
-Every file in `.claude/rules/` except `sandbox-tests.md` is path-scoped: it loads when Claude reads
-or edits a matching file.
-
-| Rule | Loads for |
-| --- | --- |
-| `.claude/rules/doctor.md` | The Doctor: `extension/`, `bin/m3l-doctor.mjs`, its tests and fuzz file |
-| `.claude/rules/publishing.md` | Extension manifests, `release.yml`, `tools/publish-vscode/`: names are permanent, store trust |
-| `.claude/rules/editor-files.md` | `editor/`, `.vscode/`, the Doctor's starter: which files are derived |
-| `.claude/rules/toolchain.md` | `mise.toml`, `mise.lock`, `.devcontainer/`: the one pin, Podman |
-| `.claude/rules/tests.md` | `tests/`, `tools/fuzz/`: coverage floor, test-quality checklist and how this repository meets the sandbox rules |
-| `.claude/rules/sandbox-tests.md` | Every session: the three sandbox rules for tests. The template sync keeps it current, so change it in `monte3l/.github`, not here |
-| `.claude/rules/harness.md` | `.claude/`: what each hook, agent and skill does |
-
 ## Conventions
 
 - Markdown follows m3l-design: bold, never italics, GitHub alerts matched to severity,
@@ -77,6 +58,8 @@ or edits a matching file.
 - Tests use `node:test` and `node:assert/strict`, and need no install and no network.
 - New behaviour has a test, and a bug fix has a test for its cause. `.claude/rules/tests.md` has the
   rest.
+- The sandbox rules in `.claude/rules/sandbox-tests.md` apply. The template sync keeps that file
+  current, so change it in `monte3l/.github`, not here.
 
 ## Git workflow
 

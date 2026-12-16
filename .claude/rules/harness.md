@@ -7,11 +7,9 @@ paths:
 
 > Loads when you read or edit anything under `.claude/`. `node bin/check-harness.mjs`
 > grades this folder. A rule file whose `paths` glob matches no file only gets a warning, so read
-> the warnings too: that rule never loads. Its CLAUDE.md
-> checks (a rule file CLAUDE.md never names, a `.claude/` path that does not exist) read
-> `CLAUDE.md` at the repository root, which this repository does not have, so today they
-> check nothing. Name every rule file in `.claude/CLAUDE.md` by hand until the grader also
-> reads `.claude/CLAUDE.md`.
+> the warnings too: that rule never loads. A `.claude/` path that `.claude/CLAUDE.md` names and
+> that does not exist fails it. CLAUDE.md does not list the rule files, because Claude Code loads
+> them by itself.
 
 Most of `.claude/` is the m3l-groundwork baseline (`.groundwork/groundwork.lock.json` lists
 which files). Update those with groundwork, not by hand, or the next update overwrites the
@@ -31,4 +29,4 @@ edit.
 | `.claude/hooks/statusline.mjs`, `statusline-layout.mjs` | The five-row status line; `GROUNDWORK_STATUSLINE_THEME` in `.claude/settings.json` picks the m3l-design palette |
 | `.claude/agents/` | `Explore`, `code-reviewer` and `silent-failure-hunter`, all read-only |
 | `.claude/skills/` | The baseline workflows (commits, CI, scan alerts, Dependabot PRs, PR checks, tracker items, finishing work, harness guidance), `customize` for groundwork packs, and the `subagent-rows` mod |
-| `.claude/rules/` | The rules, each named in `.claude/CLAUDE.md`. All are path-scoped except `sandbox-tests.md` |
+| `.claude/rules/` | The rules. All are path-scoped except `sandbox-tests.md`, which loads in every session |
