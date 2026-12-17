@@ -41,7 +41,7 @@ Include the affected version, the steps to reproduce and the impact you think it
 
 How these and the other controls fit together, and what is left over, is in the [security assurance case](docs/assurance-case.md).
 
-**What it does not guarantee.** Nothing else is checked yet. In particular, the design says the Doctor's checks only report and that the extension writes a setting only after a person picks it and a target (decision 0004), but no test drives a real VS Code window to enforce that, so do not rely on it until one does. Nothing is published, so no release is covered.
+**What it does not guarantee.** Nothing else is checked yet. In particular, the design says the Doctor's checks only report and that the extension writes a setting only after a person picks it and a target (decision 0004), but no test drives a real VS Code window to enforce that, so do not rely on it until one does. The build provenance on a release names the commit its workflow run started from, which can differ from the released commit: the release tag names the commit that was built.
 
 ## Dependency and code-scanning findings
 
@@ -67,7 +67,7 @@ These are the credentials the repository's automation uses. A credential lives o
 
 | Secret | Scope | Reaches | Expiry |
 | --- | --- | --- | --- |
-| `RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY` | The `release` environment, limited to `main`, read by the token jobs of `release.yml` | A GitHub App, installed in every organization repository, that opens the release pull request. The token it mints lasts an hour | The private key has no expiry date in GitHub and is rotated by hand every year (last 2026-12-01, next 2027-12-01). The client id is an identifier |
+| `RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY` | The `release` environment, limited to `main`, read by the token jobs of `release.yml` | A GitHub App, installed in every organization repository, that opens the release pull request, tags and drafts the release, and publishes it. The token it mints lasts an hour | The private key has no expiry date in GitHub and is rotated by hand every year (last 2026-12-01, next 2027-12-01). The client id is an identifier |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | The `docs-cloudflare` environment, limited to `main`. No workflow reads them since this repository stopped publishing a docs site (tracker: M3L-298) | Nothing here. They are deleted with the environment | The token is issued for one year at most (last 2026-12-01). The account id is an identifier |
 | `JANITOR_APP_CLIENT_ID`, `JANITOR_APP_PRIVATE_KEY` | The `env-janitor` environment, limited to `main`, read by `environments.yml` | A GitHub App that deletes stale deployment environments | The private key is rotated by hand every year (last 2026-12-01, next 2027-12-01). The client id is an identifier |
 | `GITLEAKS_LICENSE` | Organization secret shared with this repository | A free license for the Gitleaks action. It reads nothing in the repository | Annual renewal |
