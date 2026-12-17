@@ -6,7 +6,7 @@ reads. Keep it short, and change it when a decision changes.
 
 ## Context
 
-Tool versions were pinned in three places by hand, and the repository had no `.vscode/` or `.devcontainer/` to say how an editor should be set up. A second member's machine is where drift between machines starts to cost time. `.node-version` pinned only the major version of Node, so it could not stop it. `mise.toml` and `mise.lock` now replace it as the only pin (decision 0001), and the editor files are still to come.
+Tool versions were pinned in three places by hand, and the repository had no `.vscode/` or `.devcontainer/` to say how an editor should be set up. A second member's machine is where drift between machines starts to cost time. `.node-version` pinned only the major version of Node, so it could not stop it. `mise.toml` and `mise.lock` now replace it as the only pin (decision 0001). The editor files are in place too: the starters, the M3L extension pack and the shared profile live in `editor/`, `.vscode/` carries this repository's copy of the starters, and `.devcontainer/` installs the same locked tools.
 
 ## Goals
 
