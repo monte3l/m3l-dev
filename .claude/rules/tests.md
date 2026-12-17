@@ -34,7 +34,7 @@ the same in every monte3l repository (tracker: M3L-168). How this repository mee
 
 | Rule | Here |
 | --- | --- |
-| No signing in a fixture commit | No test makes a commit. The Doctor's signing check reads git through a stubbed `run`, so `tests/doctor.test.mjs` and `tools/fuzz/properties.js` never call git |
+| No signing in a fixture commit | One fixture commits: `releaseRepo()` in `tests/release-workflow.test.mjs`, whose `git` helper passes `-c commit.gpgsign=false`. The Doctor's signing check reads git through a stubbed `run`, so `tests/doctor.test.mjs` and `tools/fuzz/properties.js` never call git |
 | Temporary files under `$TMPDIR` | JavaScript uses `mkdtempSync(join(tmpdir(), "name-"))`, and `os.tmpdir()` reads `$TMPDIR`. No script that a test runs calls `mktemp` |
 | Proxy variable only where needed | Not needed: the tests stay offline and replace `globalThis.fetch`. `mise run fonts` downloads for real; on Linux its `fetch` fails with `EAI_AGAIN` as well as `ENOTFOUND` in the sandbox, so set the variable on that one command |
 

@@ -6,16 +6,20 @@ name: Release
 # release, a repository-specific job may attach assets to it, and `finalize`
 # attests and publishes it.
 #
-# The two shared workflows are pinned to a full commit SHA like any action:
-# Dependabot's `github-actions` entry keeps the pin current. Everything
-# specific to this repository (an npm publish, a tarball) is a job between
-# `prepare` and `finalize`, never a change to the shared workflows.
+# The two shared workflows are pinned to a full commit SHA like any action,
+# but nothing moves the pin: Dependabot moves a SHA pin only to a newer tagged
+# release, and monte3l/.github has no tags. A person moves it in a pull
+# request. Everything specific to this repository (an npm publish, a tarball)
+# is a job between `prepare` and `finalize`, never a change to the shared
+# workflows.
 #
 # Adopting:
 #   1. Copy a starter from blueprint/files/release-please/ to
 #      `release-please-config.json` and `.release-please-manifest.json`.
-#   2. The organization secrets RELEASE_APP_CLIENT_ID and
-#      RELEASE_APP_PRIVATE_KEY must be shared with this repository.
+#   2. This repository needs a `release` environment, limited to `main`, that
+#      holds the secrets RELEASE_APP_CLIENT_ID and RELEASE_APP_PRIVATE_KEY.
+#      Every job of the two shared workflows runs in it, so each one waits for
+#      an approval when the environment has required reviewers.
 #   3. Set `notify` to the repositories that consume this one's releases
 #      (for example `["m3l-plugins"]`), or leave it empty.
 #
@@ -55,7 +59,7 @@ jobs:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     permissions:
       contents: read
-    uses: monte3l/.github/.github/workflows/release-prepare.yml@c3c408a7a01c45e88b0d839080347bd2ede40e12 # release-baseline
+    uses: monte3l/.github/.github/workflows/release-prepare.yml@07b3dcd5df863a03cf3fa88604423b64dd9d2307 # release-baseline
     secrets:
       RELEASE_APP_CLIENT_ID: ${{ secrets.RELEASE_APP_CLIENT_ID }}
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -99,11 +103,30 @@ jobs:
     permissions:
       contents: read # actions/checkout
     steps:
-      # The commit the release PR merged as, which is also the one the draft's
-      # tag points at.
+      # `main` first, with its history, then the released commit: the one the
+      # release PR merged as, which the draft's tag points at. Not this run's
+      # own, because the run may have waited for an approval, or be a later one
+      # that picks up an older release.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: main
+          fetch-depth: 0
           persist-credentials: false
+      # No code from the released commit runs before this proves it is on
+      # `main`, so this job never builds unmerged code.
+      - name: Switch to the released commit, which must be on main
+        env:
+          RELEASED_SHA: ${{ fromJSON(needs.prepare.outputs.outputs_json).sha }}
+        run: |
+          if [[ ! "$RELEASED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=No released commit::release-please reported '${RELEASED_SHA}', not a commit."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$RELEASED_SHA" origin/main; then
+            echo "::error title=Released commit is not on main::${RELEASED_SHA} is not in the history of main."
+            exit 1
+          fi
+          git checkout --detach "$RELEASED_SHA"
       # Node comes from `mise.toml` and `mise.lock`, as in verify.yml. No
       # cache: a restored cache is an input an attacker can poison, and this
       # file publishes.
@@ -175,13 +198,14 @@ jobs:
         with:
           name: vsix-assets
           path: vsix-assets
-      # The attestation names this run's commit, so a tag anywhere else means
-      # the release and the build disagree, and nothing is attested.
+      # `vsix` built the released commit. A tag anywhere else means the release
+      # and the build disagree, and nothing is attested. The provenance names
+      # the commit this run started from, which can differ from the released one.
       - name: Check that the release tag points at the commit that was built
         env:
           REPOSITORY: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag_name }}
-          BUILT_SHA: ${{ github.sha }}
+          BUILT_SHA: ${{ fromJSON(needs.prepare.outputs.outputs_json).sha }}
         run: |
           # An annotated tag lists its peeled commit last; a lightweight tag has
           # one line. Anonymous read: the repository is public.
@@ -254,7 +278,8 @@ jobs:
       id-token: write # vsce --oidc and ovsx --trusted-publishing
     steps:
       # Only the tool pins and the pinned publishing tools are read from the
-      # checkout.
+      # checkout, so this run's own commit is enough. Each .vsix comes from the
+      # published release.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -317,9 +342,12 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    uses: monte3l/.github/.github/workflows/release-finalize.yml@c3c408a7a01c45e88b0d839080347bd2ede40e12 # release-baseline
+    uses: monte3l/.github/.github/workflows/release-finalize.yml@07b3dcd5df863a03cf3fa88604423b64dd9d2307 # release-baseline
     with:
       tag: ${{ needs.prepare.outputs.tag_name }}
+      # The commit `vsix` built. `finalize` refuses a draft whose assets were
+      # built from any commit but the released one.
+      built-sha: ${{ fromJSON(needs.prepare.outputs.outputs_json).sha }}
       notify: "[]"
     secrets:
       RELEASE_APP_CLIENT_ID: ${{ secrets.RELEASE_APP_CLIENT_ID }}
