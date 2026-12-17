@@ -84,12 +84,6 @@
       "status": "installed"
     },
     {
-      "path": ".claude/rules/tests.md",
-      "source": "core",
-      "baseSha256": "2539e3a92217829007abe47e968d1a2d112cc84ed975fca9859811bf36b90651",
-      "status": "installed"
-    },
-    {
       "path": ".claude/settings.json",
       "source": "core",
       "baseSha256": "0d622e6cdf5b9eeea649bbc1348631f67e0e29674970a2f512ee84e893bb5e6d",
