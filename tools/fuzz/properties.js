@@ -27,7 +27,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import checks from "../../extension/lib/checks.cjs";
 
 const { CHECKS, compareVersions, parseJsonc, parseMiseLock, parseMiseToml, runChecks, settingsDrift } = checks;
@@ -79,8 +79,8 @@ const gapExtra = fc.record({
 });
 
 describe("parseJsonc: reads JSON back, with or without comments", () => {
-  it("parses plain JSON as JSON.parse does", () => {
-    fc.assert(
+  it("parses plain JSON as JSON.parse does", async () => {
+    await fc.assert(
       fc.property(jsonValue, fc.constantFrom(0, 2), (value, indent) => {
         assert.deepEqual(parseJsonc(JSON.stringify(value, null, indent)), value);
       }),
@@ -88,8 +88,8 @@ describe("parseJsonc: reads JSON back, with or without comments", () => {
     );
   });
 
-  it("ignores comments and trailing commas between tokens, and keeps strings intact", () => {
-    fc.assert(
+  it("ignores comments and trailing commas between tokens, and keeps strings intact", async () => {
+    await fc.assert(
       fc.property(jsonValue, fc.array(gapExtra, { minLength: 1, maxLength: 8 }), (value, extras) => {
         assert.deepEqual(parseJsonc(jsoncText(value, extras)), value);
       }),
@@ -97,8 +97,8 @@ describe("parseJsonc: reads JSON back, with or without comments", () => {
     );
   });
 
-  it("throws nothing but a SyntaxError on any text", () => {
-    fc.assert(
+  it("throws nothing but a SyntaxError on any text", async () => {
+    await fc.assert(
       fc.property(anyText(['"', "\\", "/", "*", ",", "[", "]", "{", "}", ":", "\n", " ", "1", "a"]), (text) => {
         try {
           parseJsonc(text);
@@ -115,8 +115,8 @@ describe("parseJsonc: reads JSON back, with or without comments", () => {
 const version = fc.array(fc.nat({ max: 3000 }), { minLength: 1, maxLength: 4 }).map((parts) => parts.join("."));
 
 describe("compareVersions: a total order on dotted versions", () => {
-  it("is reflexive and antisymmetric, and returns only -1, 0 or 1", () => {
-    fc.assert(
+  it("is reflexive and antisymmetric, and returns only -1, 0 or 1", async () => {
+    await fc.assert(
       fc.property(version, version, (a, b) => {
         assert.equal(compareVersions(a, a), 0);
         const ab = compareVersions(a, b);
@@ -127,8 +127,8 @@ describe("compareVersions: a total order on dotted versions", () => {
     );
   });
 
-  it("is transitive", () => {
-    fc.assert(
+  it("is transitive", async () => {
+    await fc.assert(
       fc.property(version, version, version, (a, b, c) => {
         if (compareVersions(a, b) <= 0 && compareVersions(b, c) <= 0) {
           assert.ok(compareVersions(a, c) <= 0);
@@ -138,8 +138,8 @@ describe("compareVersions: a total order on dotted versions", () => {
     );
   });
 
-  it("treats missing trailing parts as zero", () => {
-    fc.assert(
+  it("treats missing trailing parts as zero", async () => {
+    await fc.assert(
       fc.property(version, fc.integer({ min: 1, max: 3 }), (v, zeros) => {
         assert.equal(compareVersions(v, `${v}${".0".repeat(zeros)}`), 0);
       }),
@@ -147,8 +147,8 @@ describe("compareVersions: a total order on dotted versions", () => {
     );
   });
 
-  it("never throws on any text", () => {
-    fc.assert(
+  it("never throws on any text", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 30 }), fc.string({ maxLength: 30 }), (a, b) => {
         assert.ok([-1, 0, 1].includes(compareVersions(a, b)));
       }),
@@ -165,8 +165,8 @@ const toolName = fc.oneof(
 const tools = fc.dictionary(toolName, version, { maxKeys: 6 });
 
 describe("parseMiseToml and parseMiseLock: read back what mise writes", () => {
-  it("parseMiseToml returns min_version and the [tools] table, with comments ignored", () => {
-    fc.assert(
+  it("parseMiseToml returns min_version and the [tools] table, with comments ignored", async () => {
+    await fc.assert(
       fc.property(fc.option(version, { nil: null }), tools, fc.boolean(), (minVersion, table, comments) => {
         const note = comments ? "  # a comment" : "";
         const lines = [];
@@ -183,9 +183,9 @@ describe("parseMiseToml and parseMiseLock: read back what mise writes", () => {
     );
   });
 
-  it("parseMiseLock returns every locked version of every tool, in order", () => {
+  it("parseMiseLock returns every locked version of every tool, in order", async () => {
     const locked = fc.dictionary(toolName, fc.array(version, { minLength: 1, maxLength: 3 }), { maxKeys: 6 });
-    fc.assert(
+    await fc.assert(
       fc.property(locked, (table) => {
         const lines = ["lockfile_version = 5", ""];
         for (const [name, versions] of Object.entries(table)) {
@@ -201,8 +201,8 @@ describe("parseMiseToml and parseMiseLock: read back what mise writes", () => {
     );
   });
 
-  it("neither throws on any text", () => {
-    fc.assert(
+  it("neither throws on any text", async () => {
+    await fc.assert(
       fc.property(anyText(["[", "]", '"', "'", "=", "#", ".", "\n", " ", "t", "o", "l", "s", "1"]), (text) => {
         const toml = parseMiseToml(text);
         assert.equal(typeof toml.tools, "object");
@@ -224,8 +224,8 @@ const commandOutput = fc.oneof(
 describe("settingsDrift: the settings comparison", () => {
   const settings = fc.dictionary(fc.string({ maxLength: 12 }), jsonValue, { maxKeys: 6 });
 
-  it("finds no drift between settings and themselves, or a superset of them", () => {
-    fc.assert(
+  it("finds no drift between settings and themselves, or a superset of them", async () => {
+    await fc.assert(
       fc.property(settings, settings, (starter, extra) => {
         assert.deepEqual(settingsDrift(starter, starter), []);
         assert.deepEqual(settingsDrift(starter, { ...extra, ...starter }), []);
@@ -234,8 +234,8 @@ describe("settingsDrift: the settings comparison", () => {
     );
   });
 
-  it("reports exactly the starter keys whose value changed or went missing", () => {
-    fc.assert(
+  it("reports exactly the starter keys whose value changed or went missing", async () => {
+    await fc.assert(
       fc.property(settings, fc.func(fc.oneof(fc.constant("keep"), fc.constant("drop"), fc.constant("change"))), (starter, pick) => {
         // No prototype, so a "__proto__" key becomes a property, as JSON.parse makes it.
         const actual = Object.create(null);
