@@ -20,14 +20,24 @@ always held for a human look, checks or no checks.
 
 **Write and Edit are unavailable while this skill is active** (its `disallowed-tools`): it acts only through `gh`. A code fix for a failing update belongs in a fresh request or a spoke, not in this run.
 
+## What already merges by itself
+
+`.github/workflows/dependabot-automerge.yml` approves a patch or minor update
+and turns on auto-merge, so the merge queue merges it once the required checks
+pass. A major update, or one whose type it cannot read, gets the `major-update`
+label and waits for a person. So an open PR here is usually a major update, or a
+patch or minor update that is stuck. Spend the review on those.
+
 ## Steps
 
 ### 1 — List every open Dependabot PR
 
 ```bash
 gh pr list --search "author:app/dependabot" --state open --limit 100 --json \
-  number,title,headRefName,isDraft,mergeable,statusCheckRollup
+  number,title,headRefName,isDraft,mergeable,statusCheckRollup,labels,autoMergeRequest
 ```
+
+`autoMergeRequest` is `null` when auto-merge is off.
 
 `--limit 100` avoids `gh pr list`'s 30-result default silently truncating a
 large backlog. If this returns nothing, report that there is nothing to
@@ -48,8 +58,11 @@ compare them as semver:
   segment as breaking, so `0.3.0 -> 0.4.0` is major, not minor). A major
   bump is a breaking-change risk by definition, regardless of check status.
 - **minor**/**patch**: lower risk, but still gated on checks (next step).
-- **unparseable** (a non-semver ecosystem, a grouped-update PR covering
-  several packages, or a title that doesn't match the pattern even with the
+- **grouped** (`Bump the minor-and-patch group with <n> updates`): treat it as
+  **minor**. `.github/dependabot.yml` admits only minor and patch updates to
+  that group, and the PR body lists each package with its versions.
+- **unparseable** (a non-semver ecosystem, any other group, or a title that
+  doesn't match the pattern even with the
   prefix/case allowance above): mark it **unknown** and never guess a risk
   level for it -- always propose _hold_ for a human look, and say why
   parsing failed.
@@ -88,6 +101,11 @@ true`) is never proposed for merge either.
 | major               | any       | any              | no    | **hold** -- breaking-change risk, needs a human read  |
 | unknown/unparseable | any       | any              | any   | **hold** -- couldn't classify the bump safely         |
 | any                 | any       | any              | yes   | **skip** -- draft PR                                  |
+
+A patch or minor PR with auto-merge on, no conflict and checks that are green or
+pending needs no action: report it as **queued** instead of **merge** or
+**hold**. If auto-merge is off on such a PR, read the log of its
+`Dependabot auto-merge` run and say why before you propose a merge.
 
 For a **held** PR whose changelog or release notes look clearly abandoned,
 irrelevant, or superseded by a newer PR for the same package, note **close**

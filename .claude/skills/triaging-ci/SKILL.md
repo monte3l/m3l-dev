@@ -48,8 +48,9 @@ run was ever created for its head SHA, first confirm it isn't isolated to
 this push — check whether a different, unrelated PR pushed around the same
 time shows the identical gap. If so, it's likely a one-off delivery drop,
 not a repo config problem; a safe, reversible fix is an empty-commit push
-(`git commit --allow-empty -m "chore: retrigger CI"`) to fire a fresh event,
-rather than auditing Actions permissions or workflow triggers.
+(`git commit -s --allow-empty -m "chore: retrigger CI"`) to fire a fresh event,
+rather than auditing Actions permissions or workflow triggers. Offer it as an
+option in step 5 instead of running it.
 
 ### 2 — Fetch the failing job logs
 
@@ -71,14 +72,20 @@ the first failure, typically the last 50–100 lines before the run aborted.
 
 ### 3 — Map to the pipeline step
 
-This project has no `bin/verify.mjs` gate runner yet. Match the failing
-workflow (`gh run view <id>` prints its file name) to its local reproduction:
+Every lane of `verify.yml` is a job of its own, and there is no single local
+command for all of them. Match the failing workflow and job
+(`gh run view <id>` prints both) to its local reproduction:
 
 | Workflow | Reproduce locally |
 | --- | --- |
 | `verify.yml`, lane `Docs check` | `node bin/check.mjs` |
 | `verify.yml`, lane `Harness grade` | `node bin/check-harness.mjs` (the `claude plugin validate` relay is skipped in CI, so run it locally too) |
 | `verify.yml`, lane `Toolchain pin` | `node bin/check-toolchain-pin.mjs` |
+| `verify.yml`, lane `Editor files` | `node bin/check-editor-files.mjs`; `--write` rebuilds the derived files |
+| `verify.yml`, lane `Lint` | `npm ci --ignore-scripts --prefix tools/lint` once, then `tools/lint/node_modules/.bin/biome lint --error-on-warnings .` |
+| `verify.yml`, lane `Doctor` | The test command with the coverage floor from `## Commands` in `.claude/CLAUDE.md`, then `node bin/m3l-doctor.mjs --skip signing` |
+| `verify.yml`, lane `Doctor fuzz` | `npm ci --ignore-scripts --prefix tools/fuzz` once, then `node --test tools/fuzz/properties.js` |
+| `verify.yml`, lanes `Verify (Node 24, previous LTS)` and `Verify (Node 22, Maintenance LTS)` | On that Node version: `node bin/check.mjs`, `node bin/check-harness.mjs` and `node --test "tests/*.test.mjs"` |
 | `verify.yml`, lanes `Toolchain (Linux)` and `Toolchain (macOS)` | `mise install --locked`, then compare `mise exec -- node --version` with `mise config get tools.node`. A failure here is usually `mise.lock` lacking a platform: run `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` |
 | `verify.yml`, job `verify` | Nothing to run: it fails only because a lane above did not succeed, so triage that lane |
 | `reuse.yml` | `reuse lint` |
@@ -87,8 +94,18 @@ workflow (`gh run view <id>` prints its file name) to its local reproduction:
 | `workflow-lint.yml` | `actionlint` and `zizmor` on `.github/workflows/` |
 | `gitleaks.yml`, `scancode.yml`, `scorecard.yml`, `dependency-review.yml` | No local run: read the action's own report in the log |
 
-Once a gate runner exists, `.claude/CLAUDE.md` `## Commands` names it; prefer
-that over this table.
+If this table and `verify.yml` disagree, the workflow is right.
+
+**A `Toolchain (macOS)` job cancelled before its first step is not a code
+failure.** GitHub had no macOS runner, and `verify` then fails with it. Confirm
+that the job has no steps:
+
+```bash
+gh run view <id> --json jobs
+```
+
+The option to offer is a re-run of the failed jobs, `gh run rerun <id> --failed`.
+Run it only when the user agrees.
 
 ### 4 — Report the diagnosis
 
