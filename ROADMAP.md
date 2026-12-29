@@ -15,9 +15,7 @@ The mise baseline in `mise.toml` and `mise.lock` is on main and held up on a sec
 
 ## Next 12 months
 
-The project means to do these, in this order. None is committed yet, so each is a line here until someone takes it on.
-
-1. **An optional dev container.** The mise feature, a committed feature lockfile, Dependabot for features, and prebuilds where they pay off. `groundwork` would write all of this into new projects. (tracker: M3L-57)
+Nothing is planned here yet.
 
 ## Known limits
 
