@@ -26,18 +26,21 @@ orphaned dispatch journal in the scratchpad. This skill is that missing owner.
 Don't assume "the user said it merged" is enough — verify:
 
 ```bash
-gh pr view --json state,mergedAt,headRefName,baseRefName
+gh pr view --json number,state,mergedAt,headRefName,headRefOid,baseRefName
 ```
 
 - `state: "MERGED"` with a non-null `mergedAt` → proceed.
 - `state: "OPEN"` → stop; the merge decision hasn't been made yet. Point back
-  at the open PR and its checks (`verify`, `DCO sign-off`, `Commit lint`).
+  at the open PR and its required checks (`verify`, `Dependency Review`,
+  `Gitleaks`, `DCO sign-off`, `Commit lint`), the CodeQL result and the
+  approval that the `main` ruleset asks for.
 - `state: "CLOSED"` with a null `mergedAt` → stop; the PR was closed without
   merging. Ask whether the branch should still be cleaned up (abandoned work)
   or left alone.
 
 Record `headRefName` — every later step operates on this branch, not
-whatever the user typed.
+whatever the user typed. Record `number` and `headRefOid` too: step 4 compares
+the branch with the last commit the PR held.
 
 ### 2 — Check for a linked worktree
 
@@ -53,7 +56,7 @@ If a worktree has `headRefName` checked out:
 
 - **If the session entered it via `EnterWorktree`/`--worktree` and is still
   there**, use the `ExitWorktree` tool (keep, don't remove — removal happens
-  safely in Step 4, after the merge-ancestry check) to return to the main
+  safely in Step 4, after the unmerged-commit check) to return to the main
   checkout _first_. `git checkout main` below fails outright ("already used
   by worktree") because `main` is already checked out in the main worktree —
   git refuses to check out the same branch in two places at once, regardless
@@ -88,10 +91,18 @@ follow-up commit must land in the _same_ PR, verify the push landed and the
 PR still shows it as HEAD _before_ proceeding, or accept it may need a
 follow-up PR instead.
 
-Squash-merged branch commits are never ancestors of `main`, so "the PR
-merged" does not mean every commit on the branch landed. Run `git log
-<branch> ^origin/main --oneline` before any branch-deleting cleanup — a
-non-empty result is a commit about to be abandoned, not noise.
+"The PR merged" does not mean every commit on the branch landed: one made or
+pushed too late is only on the branch. The merge queue squashes, so branch
+commits are never ancestors of `main`, and comparing with `main` lists all of
+them every time. Compare with the PR's last commit instead:
+
+```bash
+git fetch origin pull/<number>/head
+git log <headRefOid>..<headRefName> --oneline
+```
+
+Empty output means that the PR held every commit. Anything listed is a commit
+about to be abandoned: stop and ask what to do with it.
 
 **If Step 2 found a linked worktree for this branch, remove it before
 deleting the branch** — `git branch -d`/`-D` refuses a branch that's still

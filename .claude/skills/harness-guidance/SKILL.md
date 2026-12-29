@@ -28,11 +28,11 @@ genuinely torn between the two, default to `research` — it's cheaper and
 faster — and say in the answer that a full `refresh` sweep is available if
 the question turns out to implicate more than the one facet asked about.
 
-**Must only run in the main (hub) agent, never inside a subagent** — it ends
-in `EnterPlanMode` (refresh) or dispatches other agents (either mode), which a
-spoke cannot do: every spoke sets `disallowedTools: Agent`, and Claude Code otherwise
-lets a subagent spawn its own, three layers deep by default
-(`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`).
+**Must only run in the main (hub) agent, never inside a subagent** — both modes
+dispatch other agents, and the agents here cannot. `disallowedTools: Agent` stops
+an agent from starting subagents and does nothing more; leaving `Agent` out of a
+`tools` list has the same effect. An agent that inherits every tool can start its
+own, three layers deep by default (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`).
 
 **No files are written by this skill itself** in research mode by default;
 refresh mode writes to exactly one file, the tracker, in Step 5.
@@ -97,11 +97,14 @@ concern) — every other facet below is identical regardless of project kind.
    Missing tracker/facet → first run, `NEW` only. Then read the allowlist
    file; state today's date; derive a run directory
    `<scratchpad>/harness-refresh-<date>/`.
-2. **Build the delta.** `WebFetch` the Claude Code CHANGELOG, extract
-   entries newer than the recorded version. An unreachable source is a
+2. **Build the delta.** Download the Claude Code CHANGELOG into the run
+   directory with `curl -sSfL <url> -o <run-dir>/CHANGELOG.md` (the URL is in the
+   allowlist file) and read only the entries newer than the recorded version.
+   Do not `WebFetch` it: the file is over a million characters, and a fetch
+   returns only its start. An unreachable source is a
    coverage gap, not a blocker. With an `unset` tracker there is no recorded
-   version to start from, so the delta has no lower bound: read as far back as
-   the fetch returns, and write the oldest version you actually read into the
+   version to start from, so the delta has no lower bound: read back as far as
+   is useful, and write the oldest version you actually read into the
    tracker as a coverage note (`changelog read back to <version>`), never
    implying full coverage of anything older. Pass this delta into all five briefs below
    — it is not a sixth facet.
@@ -112,9 +115,9 @@ concern) — every other facet below is identical regardless of project kind.
    | ---------------------------- | -------------------------------------------------------------------- |
    | `models-tiering`             | agent frontmatter `model`/`effort` fields                            |
    | `cc-features-settings`       | `settings.json` shape, permissions, hook event coverage              |
-   | `agent-subagent-design`      | the 5 agents, tool grants, `disallowedTools`, the hub-and-spoke loop |
+   | `agent-subagent-design`      | every agent in `.claude/agents/`, tool grants, `disallowedTools`     |
    | `skills-context-engineering` | the skills, frontmatter, description length                          |
-   | `hooks-lifecycle`            | the 10 hooks, event names, matchers, the exit-code contract          |
+   | `hooks-lifecycle`            | every registered hook, event names, matchers, the exit-code contract |
 
    Each brief carries: the facet row, Step 2's delta, the tracker's prior
    claims for that facet, the allowlist + GitHub caveat + date anchor, the
