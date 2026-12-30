@@ -11,7 +11,7 @@ Everything in the organization document: who decides what, how an emergency chan
 | Topic | Here |
 | ----- | ---- |
 | **Maintainer** | [Enrico Lionello](https://github.com/enri3l) (`enri3l`) triages issues and makes decisions that concern only this repository |
-| **Merging** | The `main` ruleset requires one approval from a code owner who is not the author, and its bypass list is empty |
+| **Merging** | The `main` ruleset requires one approval from someone with write access who is not the author, and its bypass list is empty. A patch or minor Dependabot update is approved by the organization's Dependabot App instead |
 | **Emergency changes** | Only in the cases the [organization document](https://github.com/monte3l/.github/blob/main/GOVERNANCE.md#emergency-changes) lists, and recorded as it says |
 | **Releases** | As the organization document says. A code owner other than the author approves the release pull request |
 | **Decision records** | Kept in the owners' private Confluence space, not in this repository. The owners edit them there directly, without a pull request, and the page history records each change. A pull request that a decision shapes says so in its description |
