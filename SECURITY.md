@@ -64,16 +64,18 @@ How each one fits the threat model is in the [assurance case](docs/assurance-cas
 
 ## Secrets
 
-These are the credentials the repository's automation uses. A credential lives only in GitHub's secret store, never in a file, a log, an issue or a message, and a workflow gets one only by name on the step that needs it. Only the two organization owners can create, replace or delete one.
+These are the credentials the repository's automation uses. A credential lives only in GitHub's secret store, never in a file, a log, an issue or a message, and a workflow gets one only by name, never through `secrets: inherit`: on the step that needs it, or through `secrets:` on the job that calls a shared workflow, as `release.yml` and `dependabot-automerge.yml` do. Only the two organization owners can create, replace or delete one.
 
 | Secret | Scope | Reaches | Expiry |
 | --- | --- | --- | --- |
 | `RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY` | The `release` environment, limited to `main`, read by the token jobs of `release.yml` | A GitHub App, installed in every organization repository, that opens the release pull request, tags and drafts the release, and publishes it. The token it mints lasts an hour | The private key has no expiry date in GitHub and is rotated by hand every year (last 2026-12-01, next 2027-12-01). The client id is an identifier |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | The `docs-cloudflare` environment, limited to `main`. No workflow reads them since this repository stopped publishing a docs site (tracker: M3L-298) | Nothing here. They are deleted with the environment | The token is issued for one year at most (last 2026-12-01). The account id is an identifier |
 | `JANITOR_APP_CLIENT_ID`, `JANITOR_APP_PRIVATE_KEY` | The `env-janitor` environment, limited to `main`, read by `environments.yml` | A GitHub App that deletes stale deployment environments | The private key is rotated by hand every year (last 2026-12-01, next 2027-12-01). The client id is an identifier |
-| `GITLEAKS_LICENSE` | Organization secret shared with this repository | A free license for the Gitleaks action. It reads nothing in the repository | Annual renewal |
+| `DEPENDABOT_APP_CLIENT_ID`, `DEPENDABOT_APP_PRIVATE_KEY` | Organization Dependabot secrets, which only a run that Dependabot starts can read. `dependabot-automerge.yml` passes them to the shared `dependabot-merge.yml` in `monte3l/.github` | A GitHub App that approves a patch or minor Dependabot update and turns on auto-merge. The token it mints is limited to this repository with `contents: write`, `pull-requests: write` and `workflows: write`, and lasts an hour | The private key has no expiry date in GitHub and is rotated by hand every year. The client id is an identifier |
+| `SLACK_ALERTS_WEBHOOK_URL` | The `slack-alerts` environment, limited to `main`, read by `failure-notice.yml` | An incoming webhook that posts one line to a Slack channel when a workflow run on `main` fails or times out. It reads nothing | No expiry date. It is revoked and replaced if it is exposed |
+| `GITLEAKS_LICENSE` | Organization secret shared with this repository, read by `gitleaks.yml` | A free license for the Gitleaks action. It reads nothing in the repository | Annual renewal |
 
-Environment secrets reach only the jobs running on `main`, so `bin/env-secrets.sh set NAME` in `monte3l/.github` writes each App key to the environment of every repository that has one, and no organization secret of those names is shared here. If a secret is exposed, revoke or rotate it first, read what it reaches above, check the workflow runs for use, and write a short private record.
+Environment secrets reach only the jobs running on `main`, so `bin/env-secrets.sh set NAME` in `monte3l/.github` writes the release or janitor App's key to the environment of every repository that has one, and no organization secret of those names is shared here. That script does not write the Dependabot App's key: an owner stores it in the organization's Dependabot secrets. If a secret is exposed, revoke or rotate it first, read what it reaches above, check the workflow runs for use, and write a short private record.
 
 ## Accepted OpenSSF Scorecard findings
 
