@@ -34,7 +34,7 @@ Include the affected version, the steps to reproduce and the impact you think it
 
 **What this project guarantees.** Each of these is checked in CI.
 
-- Gitleaks scans for committed secrets.
+- Gitleaks scans for committed secrets, and Betterleaks runs beside it as the `Secret scan` check.
 - Dependency Review and CodeQL check for known-vulnerable dependencies and new code-scanning alerts.
 - Biome lints the JavaScript, and a warning fails the `Lint` lane.
 - The tests cover at least 80% of the lines and 75% of the branches of `bin/` and `extension/` that they load, or the `Doctor` lane fails, and fast-check properties fuzz the Doctor's parsers and checks in the `Doctor fuzz` lane.
@@ -45,7 +45,7 @@ How these and the other controls fit together, and what is left over, is in the 
 
 ## Dependency and code-scanning findings
 
-Dependency Review fails a pull request that adds a dependency with a high or critical known vulnerability or a license outside the allow-list. CodeQL fails it on a new alert of error severity or critical or high security severity. Gitleaks scans for secrets.
+Dependency Review fails a pull request that adds a dependency with a high or critical known vulnerability or a license outside the allow-list. CodeQL fails it on a new alert of error severity or critical or high security severity. Gitleaks scans for secrets and is a required check on `main`. Secret scan (`secret-scan.yml`, run by Betterleaks) scans the same commits, and weekly the full history with merge commits and commit messages. It fails its own check on a finding, but it is not required on `main` yet.
 
 ### Adding a dependency
 
@@ -54,7 +54,8 @@ The Doctor, the extension and the scripts in `bin/` take no package dependency: 
 | Kind | Selected by | Obtained from | Tracked by |
 | --- | --- | --- | --- |
 | A tool every machine installs (Node, pnpm) | An exact version in `mise.toml`, decided in a pull request. `mise.toml` and `mise.lock` are the only tool pin (decision 0001) | mise, checked against the per-platform checksums in `mise.lock`, with `mise install --locked` | The `Toolchain pin` lane, and a person who bumps the pin and refreshes the lock |
-| A tool only CI runs (Biome, fast-check, vsce, ovsx) | Its own directory under `tools/`, with a `package.json` that says why it is there | The npm registry, through the committed `package-lock.json`, which pins an exact version and an integrity hash. CI installs it with `npm ci --ignore-scripts` | Dependabot, which proposes updates weekly after a cooldown, and Dependency Review, which fails a pull request that adds a vulnerable or disallowed one |
+| An npm tool only CI runs (Biome, fast-check, vsce, ovsx) | Its own directory under `tools/`, with a `package.json` that says why it is there | The npm registry, through the committed `package-lock.json`, which pins an exact version and an integrity hash. CI installs it with `npm ci --ignore-scripts` | Dependabot, which proposes updates weekly after a cooldown, and Dependency Review, which fails a pull request that adds a vulnerable or disallowed one |
+| The Betterleaks scanner, which only CI runs | The organization's `Secret scan` workflow template | Its GitHub release archive, checked against a SHA-256 in `.github/workflows/secret-scan.yml` before it is unpacked | A person, who bumps the version and the checksum together. Dependabot does not read them |
 | A GitHub Action | An action the organization's Actions policy allows | GitHub, pinned to a full commit SHA | Dependabot's `github-actions` entry, after a 7-day cooldown |
 | The editor font | The font m3l-design names | The upstream repository at a pinned commit, checked against a SHA-256 in `bin/install-fonts.mjs` | A person, who bumps the commit and both checksums together |
 | The m3l-design copy | An m3l-design release | `sync-design.sh`, which verifies the release's attestations and `SHA256SUMS` | `node bin/check.mjs` and the Doctor's `design` check |
