@@ -45,7 +45,7 @@ How these and the other controls fit together, and what is left over, is in the 
 
 ## Dependency and code-scanning findings
 
-Dependency Review fails a pull request that adds a dependency with a high or critical known vulnerability or a license outside the allow-list. CodeQL fails it on a new alert of error severity or critical or high security severity. `Secret scan` (`secret-scan.yml`), run by Betterleaks, scans for secrets in the commits of every pull request and push to `main`, and weekly in the full history, with merge commits and commit messages. Its check is required on `main`, so a finding blocks the merge.
+Dependency Review fails a pull request that adds a dependency with a high or critical known vulnerability or a license outside the allow-list. CodeQL fails it on a new alert of error severity or critical or high security severity. The `main` ruleset then blocks the merge. GitHub [does not apply that rule](https://docs.github.com/en/code-security/concepts/code-scanning/merge-protection#exceptions-and-limitations) to a Dependabot pull request that CodeQL default setup analyzes, or to a merge queue group. `Secret scan` (`secret-scan.yml`), run by Betterleaks, scans for secrets in the commits of every pull request and push to `main`, and weekly in the full history, with merge commits and commit messages. Its check is required on `main`, so a finding blocks the merge.
 
 ### Adding a dependency
 
@@ -85,5 +85,5 @@ Background, not policy: this explains the Scorecard results for anyone who looks
 | --- | --- | --- |
 | Branch-Protection | 8 | The top tier asks for two approvals. The organization has two members, so a PR has one reviewer who is not its author, and requiring two would block every merge unless a standing bypass existed. The `main` ruleset has an empty bypass list on purpose. The other protections are on: pull requests, required checks, signed commits, and no force-push or deletion. |
 | Maintained | 0 | Scorecard scores any repository under 90 days old as 0. This one was created on 2026-11-30, so it resolves itself at the end of February 2027. |
-| SAST | 9 | One of the last 30 commits, PR #34, has no CodeQL check on its PR head. Its merge commit on `main` was analysed. CodeQL default setup runs on every PR and every push, and the `main` ruleset gates on CodeQL results. The score returns to 10 once that commit leaves Scorecard's 30-commit window. |
+| SAST | 9 | One of the last 30 commits, PR #34, has no CodeQL check on its PR head. Its merge commit on `main` was analysed. CodeQL default setup runs on every PR and every push to `main`, and the `main` ruleset gates on CodeQL results. The score returns to 10 once that commit leaves Scorecard's 30-commit window. |
 | CII-Best-Practices | 2 | The OpenSSF Best Practices badge for project 17339 is in progress. Reaching passing means finishing the questionnaire on bestpractices.dev, which only an owner can do. Revisit this row when the badge reaches passing. |
