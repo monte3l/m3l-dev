@@ -92,7 +92,8 @@ command for all of them. Match the failing workflow and job
 | `commit-lint.yml` | Check the PR title and every commit subject against the pattern in the workflow |
 | `dco.yml` | `git commit --amend -s --no-edit` on the failing commit (the log names it) |
 | `workflow-lint.yml` | `actionlint` and `zizmor` on `.github/workflows/` |
-| `gitleaks.yml`, `scancode.yml`, `scorecard.yml`, `dependency-review.yml` | No local run: read the action's own report in the log |
+| `secret-scan.yml` | No local run: read the log or the job summary for the rule, file, line and commit. Report a real secret to the user at once, never in a public comment |
+| `scancode.yml`, `scorecard.yml`, `dependency-review.yml` | No local run: read the action's own report in the log |
 
 If this table and `verify.yml` disagree, the workflow is right.
 
