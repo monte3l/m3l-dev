@@ -34,7 +34,7 @@ Include the affected version, the steps to reproduce and the impact you think it
 
 **What this project guarantees.** Each of these is checked in CI.
 
-- Gitleaks scans for committed secrets, and Betterleaks runs beside it as the `Secret scan` check.
+- Betterleaks scans for committed secrets, as the `Secret scan` check.
 - Dependency Review and CodeQL check for known-vulnerable dependencies and new code-scanning alerts.
 - Biome lints the JavaScript, and a warning fails the `Lint` lane.
 - The tests cover at least 80% of the lines and 75% of the branches of `bin/` and `extension/` that they load, or the `Doctor` lane fails, and fast-check properties fuzz the Doctor's parsers and checks in the `Doctor fuzz` lane.
@@ -45,7 +45,7 @@ How these and the other controls fit together, and what is left over, is in the 
 
 ## Dependency and code-scanning findings
 
-Dependency Review fails a pull request that adds a dependency with a high or critical known vulnerability or a license outside the allow-list. CodeQL fails it on a new alert of error severity or critical or high security severity. Gitleaks scans for secrets and is a required check on `main`. Secret scan (`secret-scan.yml`, run by Betterleaks) scans the same commits, and weekly the full history with merge commits and commit messages. It fails its own check on a finding, but it is not required on `main` yet.
+Dependency Review fails a pull request that adds a dependency with a high or critical known vulnerability or a license outside the allow-list. CodeQL fails it on a new alert of error severity or critical or high security severity. `Secret scan` (`secret-scan.yml`), run by Betterleaks, scans for secrets in the commits of every pull request and push to `main`, and weekly in the full history, with merge commits and commit messages. Its check is required on `main`, so a finding blocks the merge.
 
 ### Adding a dependency
 
@@ -64,7 +64,7 @@ How each one fits the threat model is in the [assurance case](docs/assurance-cas
 
 ## Secrets
 
-These are the credentials the repository's automation uses. A credential lives only in GitHub's secret store, never in a file, a log, an issue or a message, and a workflow gets one only by name, never through `secrets: inherit`: on the step that needs it, or through `secrets:` on the job that calls a shared workflow, as `release.yml` and `dependabot-automerge.yml` do. Only the two organization owners can create, replace or delete one.
+These are the credentials the repository's automation uses, and the ones it no longer uses, which stay listed until they are deleted. A credential lives only in GitHub's secret store, never in a file, a log, an issue or a message, and a workflow gets one only by name, never through `secrets: inherit`: on the step that needs it, or through `secrets:` on the job that calls a shared workflow, as `release.yml` and `dependabot-automerge.yml` do. Only the two organization owners can create, replace or delete one.
 
 | Secret | Scope | Reaches | Expiry |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ These are the credentials the repository's automation uses. A credential lives o
 | `JANITOR_APP_CLIENT_ID`, `JANITOR_APP_PRIVATE_KEY` | The `env-janitor` environment, limited to `main`, read by `environments.yml` | A GitHub App that deletes stale deployment environments | The private key is rotated by hand every year (last 2026-12-01, next 2027-12-01). The client id is an identifier |
 | `DEPENDABOT_APP_CLIENT_ID`, `DEPENDABOT_APP_PRIVATE_KEY` | Organization Dependabot secrets, which only a run that Dependabot starts can read. `dependabot-automerge.yml` passes them to the shared `dependabot-merge.yml` in `monte3l/.github` | A GitHub App that approves a patch or minor Dependabot update and turns on auto-merge. The token it mints is limited to this repository with `contents: write`, `pull-requests: write` and `workflows: write`, and lasts an hour | The private key has no expiry date in GitHub and is rotated by hand every year. The client id is an identifier |
 | `SLACK_ALERTS_WEBHOOK_URL` | The `slack-alerts` environment, limited to `main`, read by `failure-notice.yml` | An incoming webhook that posts one line to a Slack channel when a workflow run on `main` fails or times out. It reads nothing | No expiry date. It is revoked and replaced if it is exposed |
-| `GITLEAKS_LICENSE` | Organization secret shared with this repository, read by `gitleaks.yml` | A free license for the Gitleaks action. It reads nothing in the repository | Annual renewal |
+| `GITLEAKS_LICENSE` | Organization secret still shared with this repository. No workflow here reads it since Betterleaks became the only scanner (tracker: M3L-285) | The license key of a scanner this repository no longer runs. It reads nothing in the repository | Deleted, not renewed. It exists until the organization deletes it |
 
 Environment secrets reach only the jobs running on `main`, so `bin/env-secrets.sh set NAME` in `monte3l/.github` writes the release or janitor App's key to the environment of every repository that has one, and no organization secret of those names is shared here. That script does not write the Dependabot App's key: an owner stores it in the organization's Dependabot secrets. If a secret is exposed, revoke or rotate it first, read what it reaches above, check the workflow runs for use, and write a short private record.
 

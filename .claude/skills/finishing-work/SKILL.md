@@ -32,7 +32,7 @@ gh pr view --json number,state,mergedAt,headRefName,headRefOid,baseRefName
 - `state: "MERGED"` with a non-null `mergedAt` → proceed.
 - `state: "OPEN"` → stop; the merge decision hasn't been made yet. Point back
   at the open PR and its required checks (`verify`, `Dependency Review`,
-  `Gitleaks`, `DCO sign-off`, `Commit lint`), the CodeQL result and the
+  `Secret scan`, `DCO sign-off`, `Commit lint`), the CodeQL result and the
   approval that the `main` ruleset asks for.
 - `state: "CLOSED"` with a null `mergedAt` → stop; the PR was closed without
   merging. Ask whether the branch should still be cleaned up (abandoned work)
