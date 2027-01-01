@@ -16,9 +16,10 @@
  *   (decision 0003, private record, Confluence page 5439512).
  */
 import process from "node:process";
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { parseJsonFlag, createReporter, repoRoot } from "./lib/report.mjs";
 
 const EXACT_VERSION = /^\d+(\.\d+){1,3}([-+][0-9A-Za-z.-]+)?$/;
@@ -205,7 +206,8 @@ export function checkDevContainer(root, reporter) {
 }
 
 // Run only when executed directly, so the parsers can be imported.
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare real paths: a URL encodes a space, and Node resolves a symlink.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const reporter = createReporter(parseJsonFlag(process.argv.slice(2)));
   check(repoRoot(), reporter);
   reporter.finish();

@@ -7,11 +7,11 @@
 // Commands are faked, so the tests need neither mise, git config nor VS Code.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import checks from "../extension/lib/checks.cjs";
 import present from "../extension/lib/present.cjs";
 import apply from "../extension/lib/apply.cjs";
@@ -183,7 +183,8 @@ test("missing mise, a tool not installed and a stale lock fail", async () => {
   try {
     const noMise = byId(await runChecks({ root, run: fakeRun({}) }, { only: ["mise", "tools"] }));
     assert.equal(noMise.mise.status, "fail");
-    assert.equal(noMise.tools.status, "skip");
+    // Not a skip: with `--only tools` that would exit 0 with nothing compared.
+    assert.equal(noMise.tools.status, "fail");
 
     const r = byId(
       await runChecks(
@@ -460,6 +461,159 @@ test("the CLI parses its arguments and formats a report", () => {
   ]);
   assert.match(text, /^fail {2}Locked tools: x\.\n {6}Run it\.\nskip {2}m3l-design copy: none\./);
   assert.match(text, /0 passed, 0 warned, 1 failed, 1 skipped\.$/);
+});
+
+const CLI = join(import.meta.dirname, "..", "bin", "m3l-doctor.mjs");
+
+/** Runs the CLI at `cli` and returns its exit status and output. */
+function doctor(args, { cli = CLI, ...options } = {}) {
+  return spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", ...options });
+}
+
+// M3L-456
+test("the CLI runs its checks from a path with a space and through a symlink", () => {
+  const root = repo({ ".editorconfig": "root = true\n" });
+  const away = mkdtempSync(join(tmpdir(), "m3l-doctor-cli-"));
+  try {
+    const spaced = join(away, "a folder");
+    for (const part of ["bin", "extension"]) {
+      cpSync(join(import.meta.dirname, "..", part), join(spaced, part), { recursive: true });
+    }
+    const link = join(away, "doctor.mjs");
+    symlinkSync(CLI, link);
+    for (const cli of [join(spaced, "bin", "m3l-doctor.mjs"), link]) {
+      const out = doctor(["--only", "editorconfig", root], { cli });
+      assert.equal(out.status, 0, out.stderr);
+      assert.match(out.stdout, /1 passed, 0 warned, 0 failed, 0 skipped\./, cli);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(away, { recursive: true, force: true });
+  }
+});
+
+// M3L-457
+test("the CLI exits 2 when the folder is missing or is a file", () => {
+  const root = repo({ "a-file": "x\n" });
+  try {
+    for (const [name, reason] of [["gone", /ENOENT/], ["a-file", /ENOTDIR/]]) {
+      const folder = join(root, name);
+      const out = doctor(["--skip", "signing", folder]);
+      assert.equal(out.status, 2, out.stdout);
+      assert.equal(out.stdout, "");
+      assert.ok(out.stderr.startsWith(`Cannot check ${folder}: `), out.stderr);
+      assert.match(out.stderr, reason);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// M3L-457
+test("the CLI exits 2 when every check was skipped, and 0 when only some were", () => {
+  const empty = repo({});
+  const some = repo({ ".editorconfig": "root = true\n" });
+  try {
+    const out = doctor(["--only", "design,editorconfig", "--json", empty]);
+    assert.equal(out.status, 2);
+    assert.equal(out.stderr, `Nothing was checked in ${empty}: every check was skipped.\n`);
+    const report = JSON.parse(out.stdout);
+    assert.equal(report.ok, false);
+    assert.deepEqual(report.results.map((r) => r.status), ["skip", "skip"]);
+    assert.equal(doctor(["--only", "design,editorconfig", some]).status, 0);
+  } finally {
+    rmSync(empty, { recursive: true, force: true });
+    rmSync(some, { recursive: true, force: true });
+  }
+});
+
+// M3L-458
+test("the CLI exits 2 when its options leave no check to run", () => {
+  const root = repo({});
+  const all = checks.CHECKS.map((c) => c.id).join(",");
+  try {
+    for (const [args, message] of [
+      [["--only", ""], /^--only names no check/],
+      [["--only", " , "], /^--only names no check/],
+      [["--skip", all], /^--only and --skip leave no check to run/],
+      [["--only", "tools", "--skip", "tools"], /^--only and --skip leave no check to run/],
+    ]) {
+      const out = doctor([...args, root]);
+      assert.equal(out.status, 2, args.join(" "));
+      assert.equal(out.stdout, "");
+      assert.match(out.stderr, message);
+    }
+    // Skipping nothing still runs every check, so it stays allowed.
+    assert.deepEqual(parseArgs(["--skip", ""]).skip, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// M3L-459
+test("the CLI exits 1 with mise's own error when mise ls fails", () => {
+  const root = repo({ "mise.toml": MISE_TOML, "mise.lock": MISE_LOCK });
+  const bin = mkdtempSync(join(tmpdir(), "m3l-doctor-bin-"));
+  const env = { ...process.env, PATH: bin };
+  try {
+    const missing = doctor(["--only", "tools", root], { env });
+    assert.equal(missing.status, 1, missing.stderr);
+    assert.match(missing.stdout, /^fail {2}Locked tools: .*not compared: mise was not found on PATH\.$/m);
+
+    const stub = `#!/bin/sh
+echo 'mise WARN  a newer mise is available' >&2
+echo 'mise ERROR error parsing config file: mise.toml' >&2
+echo 'mise ERROR Config files in mise.toml are not trusted.' >&2
+echo 'mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information' >&2
+exit 1
+`;
+    writeFileSync(join(bin, "mise"), stub, { mode: 0o755 });
+    const failing = doctor(["--only", "tools", root], { env });
+    assert.equal(failing.status, 1, failing.stderr);
+    assert.match(
+      failing.stdout,
+      /^fail {2}Locked tools: `mise ls` failed, so the tools were not compared: error parsing config file: mise\.toml Config files in mise\.toml are not trusted\.$/m,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(bin, { recursive: true, force: true });
+  }
+});
+
+test("the tools check fails when mise's answer cannot be compared", async () => {
+  const root = repo({ "mise.toml": MISE_TOML, "mise.lock": MISE_LOCK });
+  try {
+    for (const [out, message] of [
+      [{ ok: false, stdout: "", stderr: "", error: "it did not finish in 15 seconds" }, /not compared: it did not finish in 15 seconds\.$/],
+      [{ ok: false, stdout: "", stderr: "" }, /not compared: it gave no reason\.$/],
+      [{ ok: false, stdout: "", stderr: "x".repeat(900) }, /not compared: x{297}\.\.\.$/],
+      [{ ok: true, stdout: "oops", stderr: "" }, /not JSON/],
+      [{ ok: true, stdout: "[]", stderr: "" }, /did not print an object/],
+    ]) {
+      const [r] = await runChecks({ root, run: async () => out }, { only: ["tools"] });
+      assert.equal(r.status, "fail", r.message);
+      assert.match(r.message, message);
+      assert.equal(r.file, "mise.lock");
+      assert.match(r.hint, /mise ls --current/);
+      // The extension shows a fail, and so the reason, in the Problems view.
+      const [shown] = present.plan([r]).diagnostics;
+      assert.equal(shown.severity, "error");
+      assert.ok(shown.message.includes(r.message));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("runCommand says why a command failed", async () => {
+  const node = (code, options) => checks.runCommand(process.execPath, ["-e", code], options);
+  assert.equal((await node("")).error, null);
+  assert.equal((await node("process.exit(3)")).error, "it exited with status 3");
+  assert.equal(
+    (await node("setInterval(() => {}, 1000)", { timeout: 200 })).error,
+    "it did not finish in 0.2 seconds",
+  );
+  assert.equal((await checks.runCommand("m3l-no-such-command", [])).error, "m3l-no-such-command was not found on PATH");
 });
 
 test("the CLI exits 1 on a failed check and 2 on a bad argument", () => {

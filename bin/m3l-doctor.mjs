@@ -8,11 +8,15 @@
  *   node bin/m3l-doctor.mjs [--json] [--only a,b] [--skip a,b] [folder]
  *
  * The folder defaults to the git root of the current directory. Exits 1 when
- * any check fails; a warning or a skipped check does not fail the run. It
- * never installs or edits anything.
+ * any check fails; a warning or a skipped check does not fail the run. Exits
+ * 2 when nothing was checked: the arguments are wrong, leave no check to run
+ * or name a folder it cannot read, or every check was skipped. It never
+ * installs or edits anything.
  */
 import process from "node:process";
+import { readdirSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import checks from "../extension/lib/checks.cjs";
 
 const { runChecks, runCommand, summarize, CHECKS } = checks;
@@ -22,7 +26,7 @@ const USAGE = `Usage: node bin/m3l-doctor.mjs [--json] [--only ids] [--skip ids]
 Checks this machine against the repository's baseline and only reports.
 Checks: ${CHECKS.map((c) => c.id).join(", ")}.`;
 
-/** Parses argv into options; throws on an unknown flag. */
+/** Parses argv into options; throws on an unknown flag or an empty `--only`. */
 export function parseArgs(argv) {
   const options = { json: false, only: null, skip: [], folder: null, help: false };
   for (let i = 0; i < argv.length; i++) {
@@ -33,8 +37,10 @@ export function parseArgs(argv) {
       return value.split(",").map((s) => s.trim()).filter(Boolean);
     };
     if (arg === "--json") options.json = true;
-    else if (arg === "--only") options.only = list();
-    else if (arg === "--skip") options.skip = list();
+    else if (arg === "--only") {
+      options.only = list();
+      if (options.only.length === 0) throw new Error("--only names no check");
+    } else if (arg === "--skip") options.skip = list();
     else if (arg === "-h" || arg === "--help") options.help = true;
     else if (arg.startsWith("-")) throw new Error(`Unknown option ${arg}`);
     else options.folder = arg;
@@ -81,24 +87,38 @@ async function main() {
     const top = await runCommand("git", ["rev-parse", "--show-toplevel"]);
     root = top.ok ? top.stdout.trim() : process.cwd();
   }
+  try {
+    // In a folder that is missing or unreadable every check would skip.
+    readdirSync(root);
+  } catch (error) {
+    console.error(`Cannot check ${root}: ${error.message}`);
+    process.exitCode = 2;
+    return;
+  }
   let results;
   try {
     results = await runChecks({ root, installedExtensions }, options);
+    if (results.length === 0) throw new Error("--only and --skip leave no check to run");
   } catch (error) {
     console.error(error.message);
     process.exitCode = 2;
     return;
   }
   const failed = results.some((r) => r.status === "fail");
+  // One skip is fine, but a run of skips only, such as in the wrong folder,
+  // checked nothing and must not read as healthy.
+  const nothing = results.every((r) => r.status === "skip");
   if (options.json) {
-    console.log(JSON.stringify({ ok: !failed, root, results }, null, 2));
+    console.log(JSON.stringify({ ok: !failed && !nothing, root, results }, null, 2));
   } else {
     console.log(formatReport(results));
   }
-  process.exitCode = failed ? 1 : 0;
+  if (nothing) console.error(`Nothing was checked in ${root}: every check was skipped.`);
+  process.exitCode = nothing ? 2 : failed ? 1 : 0;
 }
 
 // Run only when executed directly, so the helpers can be imported by tests.
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare real paths: a URL encodes a space, and Node resolves a symlink.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await main();
 }
