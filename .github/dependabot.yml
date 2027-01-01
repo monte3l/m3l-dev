@@ -17,7 +17,10 @@ updates:
       - dependencies
     # Patch and minor updates arrive as one pull request per entry each week,
     # which the dependabot-automerge workflow approves and merges. A major update
-    # stays a pull request of its own and waits for a person.
+    # stays a pull request of its own and waits for a person. An update to a
+    # sensitive tool or folder also waits for a person, whatever its size. The
+    # tools and folders are listed under "Dependabot auto-merge" in
+    # monte3l/.github blueprint/README.md.
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -87,7 +90,8 @@ updates:
 
   # The pinned vsce and ovsx of the extension jobs in release.yml
   # (tools/publish-vscode). m3l-themes pins the same two tools: keep both
-  # repositories on the same versions.
+  # repositories on the same versions. This is a sensitive folder, so every
+  # update here waits for a person.
   - package-ecosystem: npm
     directory: /tools/publish-vscode
     schedule:
