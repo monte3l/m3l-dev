@@ -25,8 +25,10 @@ always held for a human look, checks or no checks.
 `.github/workflows/dependabot-automerge.yml` approves a patch or minor update
 and turns on auto-merge, so the merge queue merges it once the required checks
 pass. A major update, or one whose type it cannot read, gets the `major-update`
-label and waits for a person. So an open PR here is usually a major update, or a
-patch or minor update that is stuck. Spend the review on those.
+label and waits for a person. An update to a sensitive tool or folder, here
+`tools/publish-vscode`, waits for a person whatever its size and gets no label.
+So an open PR here is usually a major update, a sensitive one, or a patch or
+minor update that is stuck. Spend the review on those.
 
 ## Steps
 
