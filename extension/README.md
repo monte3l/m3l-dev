@@ -25,6 +25,11 @@ Each check ends as **pass**, **warn**, **fail** or **skip**. A check skips when
 the repository has nothing for it to read, such as a repository with no
 `design/` folder. Only a fail makes the CLI exit with status 1.
 
+The `tools` check asks mise which tools are installed. When mise is missing or
+`mise ls` gives an error, the check fails and shows mise's message, because
+nothing was compared. So a machine without mise has two failures, `mise` and
+`tools`.
+
 The `extensions` check needs the list of installed
 extensions. The extension reads it from VS Code. The CLI runs
 `code --list-extensions`, and skips that part when `code` is not on `PATH`, as
@@ -132,9 +137,14 @@ node bin/m3l-doctor.mjs --only tools,design --json ../m3l-themes
 node bin/m3l-doctor.mjs --skip signing
 ```
 
-The exit status is 0 when nothing failed, 1 when a check failed and 2 for a
-bad argument. `--json` prints `{ ok, root, results }`, where each result has
-`id`, `title`, `status`, `message` and, when there is one, `file`, `hint` and `drift`.
+The exit status is 0 when nothing failed, 1 when a check failed and 2 when
+nothing was checked. Status 2 means a bad argument, a folder that is missing or
+cannot be read, `--only` or `--skip` values that leave no check to run, or a run
+where every check was skipped.
+
+`--json` prints `{ ok, root, results }`, where `ok` is true only when the exit
+status is 0. With a bad argument or folder it prints no JSON, only the error.
+Each result has `id`, `title`, `status`, `message` and, when there is one, `file`, `hint` and `drift`.
 
 ## What it does not do
 

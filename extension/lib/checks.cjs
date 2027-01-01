@@ -18,7 +18,7 @@
  * itself never writes them.
  *
  * The context holds `root` (the repository folder), `run(cmd, args)` (runs a
- * command, resolves `{ ok, stdout, stderr }`, never rejects),
+ * command, resolves `{ ok, stdout, stderr, error }`, never rejects),
  * `installedExtensions()` (resolves a list of lower-case extension ids, or
  * null when it cannot tell) and `effectiveSettings(keys)` (resolves the value
  * the editor uses for each key, as `{ key: value }`, or null when it cannot
@@ -167,6 +167,28 @@ function firstLine(text) {
   return String(text).trim().split("\n")[0] ?? "";
 }
 
+/** The longest command error a message quotes. */
+const REASON_MAX = 300;
+
+/**
+ * Why a mise command failed, as one line that ends with a full stop: what it
+ * wrote to stderr from its first ERROR line on, or else why it did not run.
+ * mise can spread one error over several lines, so all of them are kept,
+ * without its prefix and its closing advice to use --verbose.
+ */
+function failureReason(out) {
+  const lines = out.stderr.split("\n").map((s) => s.trim()).filter(Boolean);
+  const first = lines.findIndex((s) => s.startsWith("mise ERROR"));
+  const said = lines
+    .slice(Math.max(first, 0))
+    .map((s) => s.replace(/^mise ERROR\s*/, ""))
+    .filter((s) => !s.startsWith("Run with --verbose"))
+    .join(" ");
+  const reason = said || out.error || "it gave no reason";
+  if (reason.length > REASON_MAX) return `${reason.slice(0, REASON_MAX - 3)}...`;
+  return reason.endsWith(".") ? reason : `${reason}.`;
+}
+
 function result(check, status, message, extra = {}) {
   return { id: check.id, title: check.title, status, message, ...extra };
 }
@@ -270,23 +292,33 @@ const CHECKS = [
       const { tools } = parseMiseToml(toml);
       const locked = parseMiseLock(lock);
       const out = await ctx.run("mise", ["ls", "--current", "--json"]);
+      // No usable answer is a fail, not a skip: the repository does pin tools,
+      // and a skip would let the CLI exit 0 with none of them compared.
+      const unanswered = {
+        file: "mise.lock",
+        hint: "Run `mise ls --current` in this repository to see what mise reports.",
+      };
       if (!out.ok) {
-        return result(this, "skip", "mise did not answer, so the tools were not compared.", {
-          file: "mise.lock",
-        });
+        return result(
+          this,
+          "fail",
+          `\`mise ls\` failed, so the tools were not compared: ${failureReason(out)}`,
+          unanswered,
+        );
       }
       let current;
       try {
         current = JSON.parse(out.stdout);
-      } catch {
-        return result(this, "skip", "mise ls --json printed something that is not JSON.", {
-          file: "mise.lock",
-        });
+      } catch (error) {
+        return result(
+          this,
+          "fail",
+          `mise ls --json printed something that is not JSON: ${firstLine(error.message)}`,
+          unanswered,
+        );
       }
-      if (current === null || typeof current !== "object" || Array.isArray(current)) {
-        return result(this, "skip", "mise ls --json did not print an object of tools.", {
-          file: "mise.lock",
-        });
+      if (!isObject(current)) {
+        return result(this, "fail", "mise ls --json did not print an object of tools.", unanswered);
       }
       const problems = [];
       const fine = [];
@@ -500,11 +532,29 @@ const CHECKS = [
   },
 ];
 
-/** Runs a command and resolves `{ ok, stdout, stderr }`; never rejects. */
+/** Says in words why `execFile` reported `error` for `cmd`. */
+function describeError(cmd, error, timeout) {
+  if (error.code === "ENOENT") return `${cmd} was not found on PATH`;
+  if (typeof error.code === "number") return `it exited with status ${error.code}`;
+  if (error.killed && !error.code) return `it did not finish in ${timeout / 1000} seconds`;
+  return firstLine(error.message);
+}
+
+/**
+ * Runs a command and resolves `{ ok, stdout, stderr, error }`; never rejects.
+ * `error` says why the command failed, even when it printed nothing, and is
+ * null when it did not fail.
+ */
 function runCommand(cmd, args, options = {}) {
+  const settings = { timeout: 15000, encoding: "utf8", ...options };
   return new Promise((resolve) => {
-    execFile(cmd, args, { timeout: 15000, encoding: "utf8", ...options }, (error, stdout, stderr) => {
-      resolve({ ok: !error, stdout: stdout ?? "", stderr: stderr ?? "" });
+    execFile(cmd, args, settings, (error, stdout, stderr) => {
+      resolve({
+        ok: !error,
+        stdout: stdout ?? "",
+        stderr: stderr ?? "",
+        error: error ? describeError(cmd, error, settings.timeout) : null,
+      });
     });
   });
 }

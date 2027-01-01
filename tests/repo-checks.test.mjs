@@ -7,7 +7,17 @@
 // the tests need no network and change nothing outside a temporary folder.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -274,6 +284,26 @@ test("the repository checks pass on this repository", () => {
   for (const script of ["bin/check-toolchain-pin.mjs", "bin/check-editor-files.mjs", "bin/check-harness.mjs"]) {
     const out = execFileSync(process.execPath, [join(ROOT, script), "--json"], { cwd: ROOT, encoding: "utf8" });
     assert.equal(JSON.parse(out.slice(out.indexOf("{"))).ok, true, script);
+  }
+});
+
+// M3L-456
+test("the toolchain pin check runs from a path with a space and through a symlink", () => {
+  const away = mkdtempSync(join(tmpdir(), "m3l-checks-cli-"));
+  try {
+    const spaced = join(away, "a folder");
+    for (const part of ["bin", "extension"]) {
+      cpSync(join(ROOT, part), join(spaced, part), { recursive: true });
+    }
+    const link = join(away, "pin.mjs");
+    symlinkSync(join(ROOT, "bin/check-toolchain-pin.mjs"), link);
+    for (const script of [join(spaced, "bin/check-toolchain-pin.mjs"), link]) {
+      const out = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: "utf8" });
+      assert.equal(out.status, 0, out.stderr);
+      assert.match(out.stdout, /node \S+ is exact and locked/, script);
+    }
+  } finally {
+    rmSync(away, { recursive: true, force: true });
   }
 });
 
