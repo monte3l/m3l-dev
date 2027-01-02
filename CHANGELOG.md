@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/monte3l/m3l-dev/compare/v1.4.0...v1.4.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* fail the Doctor when it checked nothing ([#105](https://github.com/monte3l/m3l-dev/issues/105)) ([d74f8c7](https://github.com/monte3l/m3l-dev/commit/d74f8c7093a4680f623a2b9fb5070e4d076bd34c))
+
 ## [1.4.0](https://github.com/monte3l/m3l-dev/compare/v1.3.0...v1.4.0) (2026-12-09)
 
 
